@@ -20,13 +20,13 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
 }) => {
   const [currentPage, setCurrentPage] = React.useState(1);
   const itemsPerPage = limit;
-  
+
   // Calculate pagination
   const totalPages = Math.ceil(activities.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
   const displayActivities = activities.slice(startIndex, endIndex);
-  
+
   // Reset to page 1 when activities change
   React.useEffect(() => {
     setCurrentPage(1);
@@ -200,23 +200,22 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
               <ChevronLeft className="w-4 h-4 mr-1" />
               Previous
             </button>
-            
+
             <div className="flex items-center space-x-2">
               {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
                 <button
                   key={page}
                   onClick={() => setCurrentPage(page)}
-                  className={`px-2 py-1 text-sm rounded ${
-                    page === currentPage
-                      ? 'bg-blue-500 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
+                  className={`px-2 py-1 text-sm rounded ${page === currentPage
+                    ? 'bg-blue-500 text-white'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
                 >
                   {page}
                 </button>
               ))}
             </div>
-            
+
             <button
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               disabled={currentPage === totalPages}

@@ -271,7 +271,7 @@ const calculateImprovementRates = (runs: EnrichedRun[]): ImprovementRate => {
 
   // Sort runs by date
   const sortedRuns = [...runs].sort((a, b) => 
-    new Date(a.start_date).getTime() - new Date(b.start_date).getTime()
+    new Date(a.start_date_local).getTime() - new Date(b.start_date_local).getTime()
   );
 
   // Calculate monthly improvements using linear regression

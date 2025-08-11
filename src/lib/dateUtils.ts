@@ -1,115 +1,43 @@
-// Date utilities for consistent timezone handling across the app
+// Simplified date utilities - work directly with database timestamps
 
 /**
  * Parse a date string from the database and return a Date object
- * Handles timezone issues by ensuring consistent interpretation
+ * Ultra-simple parsing - no conversion or normalization
  */
 export const parseRunDate = (dateString: string): Date => {
-  // Handle null, undefined, or empty strings
-  if (!dateString || typeof dateString !== 'string') {
-    console.warn('Invalid date string provided:', dateString);
-    return new Date();
-  }
-
-  try {
-    // For now, let's use the simple approach that works with PaceTrendChart
-    // We can refine this later if needed
-    const date = new Date(dateString);
-    
-    if (isNaN(date.getTime())) {
-      console.warn('Invalid date string:', dateString);
-      return new Date();
-    }
-    
-    return date;
-  } catch (error) {
-    console.error('Error parsing date:', dateString, error);
-    return new Date();
-  }
-};
-
-/**
- * Calculate the difference in days between a past date and now
- * Returns positive number for days ago, negative for future dates
- */
-export const getDaysDifference = (pastDate: Date, currentDate: Date = new Date()): number => {
-  try {
-    // Validate inputs
-    if (!pastDate || !currentDate || isNaN(pastDate.getTime()) || isNaN(currentDate.getTime())) {
-      console.warn('Invalid dates provided to getDaysDifference:', pastDate, currentDate);
-      return 0;
-    }
-    
-    // Create date-only versions to avoid time zone issues
-    const pastDateOnly = new Date(pastDate.getFullYear(), pastDate.getMonth(), pastDate.getDate());
-    const currentDateOnly = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate());
-    
-    // Calculate difference: current - past = positive for past dates
-    return Math.round((currentDateOnly.getTime() - pastDateOnly.getTime()) / (1000 * 60 * 60 * 24));
-  } catch (error) {
-    console.error('Error calculating day difference:', error);
-    return 0;
-  }
+  if (!dateString) return new Date(); // Current date as fallback
+  const date = new Date(dateString);
+  return isNaN(date.getTime()) ? new Date() : date;
 };
 
 /**
  * Format a run date for display, handling "Today", "Yesterday", etc.
+ * Uses simple date arithmetic without normalization
  */
 export const formatRunDate = (dateString: string): string => {
-  try {
-    const date = parseRunDate(dateString);
-    const now = new Date();
-    const diffDays = getDaysDifference(date, now);
-    
-    if (diffDays === 0) return 'Today';
-    if (diffDays === 1) return 'Yesterday';
-    if (diffDays === -1) return 'Tomorrow'; // Handle edge case
-    if (diffDays > 1 && diffDays <= 14) return `${diffDays} days ago`;
-    
-    return date.toLocaleDateString('en-US', { 
-      month: 'short', 
-      day: 'numeric',
-      year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined
-    });
-  } catch (error) {
-    console.error('Error formatting run date:', dateString, error);
-    return 'Unknown date';
-  }
-};
-
-/**
- * Format a date for chart display
- */
-export const formatChartDate = (dateString: string): string => {
-  const date = parseRunDate(dateString);
-  return date.toLocaleDateString('en-US', { 
+  const runDate = new Date(dateString);
+  const now = new Date();
+  const diffMs = now.getTime() - runDate.getTime();
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  
+  if (diffDays === 0) return 'Today';
+  if (diffDays === 1) return 'Yesterday';
+  if (diffDays <= 14) return `${diffDays} days ago`;
+  
+  return runDate.toLocaleDateString('en-US', { 
     month: 'short', 
     day: 'numeric'
   });
 };
 
 /**
- * Check if a run date falls within a given period
+ * Format a date for chart display
+ * Simple chart date formatting
  */
-export const isRunInPeriod = (runDateString: string, startDate: Date, endDate?: Date): boolean => {
-  const runDate = parseRunDate(runDateString);
-  
-  if (endDate) {
-    return runDate >= startDate && runDate <= endDate;
-  }
-  
-  return runDate >= startDate;
-};
-
-/**
- * Get data freshness indicator text
- */
-export const getDataFreshnessText = (latestRunDateString: string): string => {
-  const diffDays = getDaysDifference(parseRunDate(latestRunDateString), new Date());
-  
-  if (diffDays === 0) return 'Updated today';
-  if (diffDays === 1) return 'Updated yesterday';
-  if (diffDays <= 7) return `Updated ${diffDays} days ago`;
-  return 'Data may be outdated';
+export const formatChartDate = (dateString: string): string => {
+  return new Date(dateString).toLocaleDateString('en-US', { 
+    month: 'short', 
+    day: 'numeric'
+  });
 };
 
