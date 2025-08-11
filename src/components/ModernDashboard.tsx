@@ -575,6 +575,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
                 limit={10}
                 showWeather={chartSettings.showWeatherIndicators}
                 colorCodeByPerformance={true}
+                showPagination={true}
               />
             </Section>
           </div>

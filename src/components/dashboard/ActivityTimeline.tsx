@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Clock, Zap, Heart, Cloud, Sun, CloudRain } from 'lucide-react';
+import { MapPin, Clock, Zap, Heart, Cloud, Sun, CloudRain, ChevronLeft, ChevronRight } from 'lucide-react';
 import { EnrichedRun } from '../../types';
 import { formatRunDate } from '../../lib/dateUtils';
 
@@ -8,15 +8,29 @@ interface ActivityTimelineProps {
   limit?: number;
   showWeather?: boolean;
   colorCodeByPerformance?: boolean;
+  showPagination?: boolean;
 }
 
 export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
   activities,
   limit = 10,
   showWeather = true,
-  colorCodeByPerformance = true
+  colorCodeByPerformance = true,
+  showPagination = true
 }) => {
-  const displayActivities = activities.slice(0, limit);
+  const [currentPage, setCurrentPage] = React.useState(1);
+  const itemsPerPage = limit;
+  
+  // Calculate pagination
+  const totalPages = Math.ceil(activities.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const displayActivities = activities.slice(startIndex, endIndex);
+  
+  // Reset to page 1 when activities change
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [activities.length]);
 
 
 
@@ -100,10 +114,10 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
 
   return (
     <div>
-      {activities.length > limit && (
+      {showPagination && activities.length > itemsPerPage && (
         <div className="mb-4 text-center">
           <span className="text-sm text-gray-500">
-            Showing {limit} of {activities.length} activities
+            Showing {startIndex + 1}-{Math.min(endIndex, activities.length)} of {activities.length} activities
           </span>
         </div>
       )}
@@ -173,6 +187,47 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
           );
         })}
       </div>
+
+      {/* Pagination Controls */}
+      {showPagination && totalPages > 1 && (
+        <div className="mt-4 pt-4 border-t border-gray-100">
+          <div className="flex items-center justify-between">
+            <button
+              onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+              disabled={currentPage === 1}
+              className="flex items-center px-3 py-1 text-sm bg-gray-100 text-gray-700 rounded hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="w-4 h-4 mr-1" />
+              Previous
+            </button>
+            
+            <div className="flex items-center space-x-2">
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                <button
+                  key={page}
+                  onClick={() => setCurrentPage(page)}
+                  className={`px-2 py-1 text-sm rounded ${
+                    page === currentPage
+                      ? 'bg-blue-500 text-white'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+                >
+                  {page}
+                </button>
+              ))}
+            </div>
+            
+            <button
+              onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+              disabled={currentPage === totalPages}
+              className="flex items-center px-3 py-1 text-sm bg-gray-100 text-gray-700 rounded hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Next
+              <ChevronRight className="w-4 h-4 ml-1" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {colorCodeByPerformance && (
         <div className="mt-4 pt-4 border-t border-gray-100">
