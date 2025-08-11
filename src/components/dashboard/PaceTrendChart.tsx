@@ -14,7 +14,8 @@ interface PaceTrendChartProps {
 }
 
 interface ChartDataPoint {
-  date: string;
+  date: number; // timestamp
+  dateFormatted: string;
   pace: number;
   movingAverage?: number;
   isPR?: boolean;
@@ -36,6 +37,8 @@ export const PaceTrendChart: React.FC<PaceTrendChartProps> = ({
     const sortedRuns = [...data]
       .filter(run => run.distance > 0 && run.moving_time > 0)
       .sort((a, b) => new Date(a.start_date_local).getTime() - new Date(b.start_date_local).getTime());
+
+    if (sortedRuns.length === 0) return [];
 
     let bestPace = Infinity;
     
@@ -60,10 +63,10 @@ export const PaceTrendChart: React.FC<PaceTrendChartProps> = ({
       }
       
       return {
-        date: new Date(run.start_date_local).toLocaleDateString('en-US', { 
+        date: new Date(run.start_date_local).getTime(), // Use timestamp for proper time scale
+        dateFormatted: new Date(run.start_date_local).toLocaleDateString('en-US', { 
           month: 'short', 
-          day: 'numeric',
-          timeZone: 'UTC' // Ensure consistent timezone handling
+          day: 'numeric'
         }),
         pace: paceSeconds,
         movingAverage,
@@ -75,9 +78,27 @@ export const PaceTrendChart: React.FC<PaceTrendChartProps> = ({
     });
   }, [data, showMovingAverage, highlightPersonalRecords, showWeatherIndicators]);
 
+  // Calculate optimal tick count based on data range
+  const tickCount = React.useMemo(() => {
+    if (chartData.length === 0) return 5;
+    
+    const dateRange = chartData[chartData.length - 1].date - chartData[0].date;
+    const days = dateRange / (1000 * 60 * 60 * 24);
+    
+    if (days <= 7) return Math.min(chartData.length, 7);
+    if (days <= 30) return 6;
+    if (days <= 90) return 8;
+    return 10;
+  }, [chartData]);
+
   const formatPace = axisFormatters.pace;
 
   const CustomTooltip = createStandardTooltip({
+    date: (timestamp: number) => new Date(timestamp).toLocaleDateString('en-US', { 
+      weekday: 'short',
+      month: 'short', 
+      day: 'numeric'
+    }),
     pace: (value: number) => `${axisFormatters.pace(value)}/km`,
     distance: (value: number) => axisFormatters.distance(value * 1000),
     movingAverage: (value: number) => `${axisFormatters.pace(value)}/km (5-run avg)`
@@ -154,9 +175,21 @@ export const PaceTrendChart: React.FC<PaceTrendChartProps> = ({
           <LineChart data={chartData} margin={chartDefaults.margin}>
             <CartesianGrid {...chartDefaults.grid} />
             <XAxis 
-              dataKey="date" 
+              dataKey="date"
+              type="number"
+              scale="time"
+              domain={['dataMin', 'dataMax']}
+              tickFormatter={(timestamp) => {
+                const date = new Date(timestamp);
+                return date.toLocaleDateString('en-US', { 
+                  month: 'short', 
+                  day: 'numeric'
+                });
+              }}
               {...chartDefaults.axis}
               label={{ value: 'Date', position: 'insideBottom', offset: -10 }}
+              tick={{ fontSize: 12 }}
+              tickCount={tickCount}
             />
             <YAxis 
               tickFormatter={formatPace}
