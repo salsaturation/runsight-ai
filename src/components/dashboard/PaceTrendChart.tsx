@@ -60,7 +60,11 @@ export const PaceTrendChart: React.FC<PaceTrendChartProps> = ({
       }
       
       return {
-        date: new Date(run.start_date_local).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        date: new Date(run.start_date_local).toLocaleDateString('en-US', { 
+          month: 'short', 
+          day: 'numeric',
+          timeZone: 'UTC' // Ensure consistent timezone handling
+        }),
         pace: paceSeconds,
         movingAverage,
         isPR,

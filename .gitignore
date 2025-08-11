@@ -37,6 +37,9 @@ DEPLOYMENT_SUMMARY.md
 # AI assistant files
 .kiro/
 
+# Marketing site (deployed separately)
+runsight-marketing-site/
+
 # Archive and temporary files
 archive/
 temp/

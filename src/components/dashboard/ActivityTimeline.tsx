@@ -1,6 +1,7 @@
 import React from 'react';
-import { MapPin, Clock, Zap, Heart, Cloud, Sun, CloudRain, CloudSnow, Wind, Eye } from 'lucide-react';
+import { MapPin, Clock, Zap, Heart, Cloud, Sun, CloudRain } from 'lucide-react';
 import { EnrichedRun } from '../../types';
+import { formatRunDate } from '../../lib/dateUtils';
 
 interface ActivityTimelineProps {
   activities: EnrichedRun[];
@@ -16,7 +17,7 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
   colorCodeByPerformance = true
 }) => {
   const displayActivities = activities.slice(0, limit);
-  
+
   // Calculate average pace for performance comparison
   const avgPace = React.useMemo(() => {
     if (activities.length === 0) return 0;
@@ -33,7 +34,7 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
     if (hours > 0) return `${hours}h ${minutes}m`;
     return `${minutes}m`;
   };
-  
+
   const formatPace = (distance: number, time: number) => {
     if (distance === 0 || time === 0) return '0:00';
     const paceSeconds = time / (distance / 1000);
@@ -42,29 +43,14 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   };
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffTime = now.getTime() - date.getTime();
-    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    
-    if (diffDays === 0) return 'Today';
-    if (diffDays === 1) return 'Yesterday';
-    if (diffDays < 7) return `${diffDays} days ago`;
-    
-    return date.toLocaleDateString('en-US', { 
-      month: 'short', 
-      day: 'numeric',
-      year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined
-    });
-  };
+
 
   const getPerformanceColor = (run: EnrichedRun) => {
     if (!colorCodeByPerformance) return 'border-gray-200 bg-white';
-    
+
     const runPace = run.moving_time / (run.distance / 1000);
     const performanceRatio = runPace / avgPace;
-    
+
     if (performanceRatio < 0.95) return 'border-green-400 bg-green-50'; // Faster than average
     if (performanceRatio > 1.05) return 'border-red-400 bg-red-50'; // Slower than average
     return 'border-blue-400 bg-blue-50'; // Around average
@@ -72,10 +58,10 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
 
   const getPerformanceIndicator = (run: EnrichedRun) => {
     if (!colorCodeByPerformance) return null;
-    
+
     const runPace = run.moving_time / (run.distance / 1000);
     const performanceRatio = runPace / avgPace;
-    
+
     if (performanceRatio < 0.95) return { emoji: '💚', label: 'Great run!' };
     if (performanceRatio > 1.05) return { emoji: '❤️', label: 'Tough run' };
     return { emoji: '💛', label: 'Good run' };
@@ -83,10 +69,10 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
 
   const getWeatherIcon = (weatherData: any) => {
     if (!weatherData) return <Cloud className="w-4 h-4 text-gray-400" />;
-    
+
     const condition = weatherData.weather?.main || weatherData.main || '';
     const iconCode = weatherData.weather?.icon || weatherData.icon || '';
-    
+
     if (condition.toLowerCase().includes('rain') || iconCode.includes('d')) {
       return <CloudRain className="w-4 h-4 text-blue-500" />;
     }
@@ -119,17 +105,17 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
           </span>
         </div>
       )}
-      
+
       <div className="space-y-3">
-        {displayActivities.map((run, index) => {
+        {displayActivities.map((run) => {
           const weather = run.weather_data as any;
           const temp = getWeatherTemp(weather);
-          
+
           return (
             <div
               key={run.id}
               className={`p-4 rounded-lg border-2 transition-all duration-200 hover:shadow-lg hover:scale-[1.02] hover:border-opacity-80 cursor-pointer group ${getPerformanceColor(run)}`}
-              style={{ 
+              style={{
                 WebkitTapHighlightColor: 'transparent',
                 touchAction: 'manipulation'
               }}
@@ -154,7 +140,7 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
                       </div>
                     )}
                   </div>
-                  
+
                   <div className="flex items-center space-x-4 text-sm text-gray-600">
                     <div className="flex items-center">
                       <MapPin className="w-3 h-3 mr-1" />
@@ -176,16 +162,16 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
                     )}
                   </div>
                 </div>
-                
+
                 <div className="text-right text-xs text-gray-500 ml-4">
-                  <span>{formatDate(run.start_date_local)}</span>
+                  <span>{formatRunDate(run.start_date_local)}</span>
                 </div>
               </div>
             </div>
           );
         })}
       </div>
-      
+
       {colorCodeByPerformance && (
         <div className="mt-4 pt-4 border-t border-gray-100">
           <div className="flex items-center justify-center space-x-6 text-xs text-gray-500">
