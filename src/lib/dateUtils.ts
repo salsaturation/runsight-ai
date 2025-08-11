@@ -12,49 +12,10 @@ export const parseRunDate = (dateString: string): Date => {
   }
 
   try {
-    // The database stores start_date_local with +00 timezone due to PostgreSQL timestamptz normalization
-    // But this was originally the local time when the run happened
-    // We need to interpret it as the local date, ignoring the timezone conversion
-    
-    if (dateString.includes('+00')) {
-      const parts = dateString.split(' ');
-      if (parts.length < 2) {
-        console.warn('Unexpected date format:', dateString);
-        return new Date(dateString);
-      }
-      
-      const datePart = parts[0]; // Get "2025-08-09"
-      const timeWithTz = parts[1];
-      const timePart = timeWithTz.split('+')[0]; // Get "18:39:36"
-      
-      // The database stores the actual local time but with +00 timezone
-      // We need to parse it as UTC and then treat that as the local time
-      const utcDateString = `${datePart}T${timePart}Z`;
-      const utcDate = new Date(utcDateString);
-      
-      // Create a new date using the UTC components as local components
-      const date = new Date(
-        utcDate.getUTCFullYear(),
-        utcDate.getUTCMonth(),
-        utcDate.getUTCDate(),
-        utcDate.getUTCHours(),
-        utcDate.getUTCMinutes(),
-        utcDate.getUTCSeconds()
-      );
-      
-      // Check if the date is valid
-      if (isNaN(date.getTime())) {
-        console.warn('Invalid parsed date from:', dateString);
-        return new Date();
-      }
-      
-      return date;
-    }
-    
-    // Fallback for dates without timezone info
+    // For now, let's use the simple approach that works with PaceTrendChart
+    // We can refine this later if needed
     const date = new Date(dateString);
     
-    // Check if the date is valid
     if (isNaN(date.getTime())) {
       console.warn('Invalid date string:', dateString);
       return new Date();
@@ -68,21 +29,23 @@ export const parseRunDate = (dateString: string): Date => {
 };
 
 /**
- * Calculate the difference in days between two dates, ignoring time
- * This avoids timezone issues when determining "today", "yesterday", etc.
+ * Calculate the difference in days between a past date and now
+ * Returns positive number for days ago, negative for future dates
  */
-export const getDaysDifference = (date1: Date, date2: Date): number => {
+export const getDaysDifference = (pastDate: Date, currentDate: Date = new Date()): number => {
   try {
     // Validate inputs
-    if (!date1 || !date2 || isNaN(date1.getTime()) || isNaN(date2.getTime())) {
-      console.warn('Invalid dates provided to getDaysDifference:', date1, date2);
+    if (!pastDate || !currentDate || isNaN(pastDate.getTime()) || isNaN(currentDate.getTime())) {
+      console.warn('Invalid dates provided to getDaysDifference:', pastDate, currentDate);
       return 0;
     }
     
-    const date1Only = new Date(date1.getFullYear(), date1.getMonth(), date1.getDate());
-    const date2Only = new Date(date2.getFullYear(), date2.getMonth(), date2.getDate());
+    // Create date-only versions to avoid time zone issues
+    const pastDateOnly = new Date(pastDate.getFullYear(), pastDate.getMonth(), pastDate.getDate());
+    const currentDateOnly = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate());
     
-    return Math.floor((date2Only.getTime() - date1Only.getTime()) / (1000 * 60 * 60 * 24));
+    // Calculate difference: current - past = positive for past dates
+    return Math.floor((currentDateOnly.getTime() - pastDateOnly.getTime()) / (1000 * 60 * 60 * 24));
   } catch (error) {
     console.error('Error calculating day difference:', error);
     return 0;
@@ -101,7 +64,7 @@ export const formatRunDate = (dateString: string): string => {
     if (diffDays === 0) return 'Today';
     if (diffDays === 1) return 'Yesterday';
     if (diffDays === -1) return 'Tomorrow'; // Handle edge case
-    if (diffDays > 0 && diffDays < 7) return `${diffDays} days ago`;
+    if (diffDays > 1 && diffDays < 7) return `${diffDays} days ago`;
     
     return date.toLocaleDateString('en-US', { 
       month: 'short', 
@@ -148,4 +111,30 @@ export const getDataFreshnessText = (latestRunDateString: string): string => {
   if (diffDays === 1) return 'Updated yesterday';
   if (diffDays <= 7) return `Updated ${diffDays} days ago`;
   return 'Data may be outdated';
+};
+
+/**
+ * Debug function to test date parsing - remove in production
+ */
+export const debugDateParsing = () => {
+  const now = new Date();
+  const testDates = [
+    '2025-08-09 18:39:36+00',
+    '2025-08-10 18:39:36+00',
+    '2025-08-11 18:39:36+00'
+  ];
+  
+  console.log('=== Date Parsing Debug ===');
+  console.log('Current date:', now.toLocaleDateString(), now.toLocaleTimeString());
+  
+  testDates.forEach(dateStr => {
+    const parsed = parseRunDate(dateStr);
+    const formatted = formatRunDate(dateStr);
+    const diffDays = getDaysDifference(parsed, now);
+    console.log(`Input: ${dateStr}`);
+    console.log(`Parsed: ${parsed.toLocaleDateString()} ${parsed.toLocaleTimeString()}`);
+    console.log(`Formatted: ${formatted}`);
+    console.log(`Days diff: ${diffDays}`);
+    console.log('---');
+  });
 };
