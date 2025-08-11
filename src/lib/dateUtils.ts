@@ -5,8 +5,17 @@
  * Handles timezone issues by ensuring consistent interpretation
  */
 export const parseRunDate = (dateString: string): Date => {
-  // If the date string doesn't include timezone info, treat it as local time
-  const date = new Date(dateString);
+  // Handle the case where the database returns dates with +00 timezone
+  // but they're actually local times that should be interpreted as such
+  let date: Date;
+  
+  if (dateString.includes('+00')) {
+    // Remove the +00 timezone and parse as local time
+    const localDateString = dateString.replace('+00', '');
+    date = new Date(localDateString);
+  } else {
+    date = new Date(dateString);
+  }
   
   // Check if the date is valid
   if (isNaN(date.getTime())) {
