@@ -41,25 +41,11 @@ export const getDaysDifference = (pastDate: Date, currentDate: Date = new Date()
     }
     
     // Create date-only versions to avoid time zone issues
-    // Set to noon to avoid DST issues
-    const pastDateOnly = new Date(pastDate.getFullYear(), pastDate.getMonth(), pastDate.getDate(), 12, 0, 0);
-    const currentDateOnly = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate(), 12, 0, 0);
+    const pastDateOnly = new Date(pastDate.getFullYear(), pastDate.getMonth(), pastDate.getDate());
+    const currentDateOnly = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate());
     
     // Calculate difference: current - past = positive for past dates
-    const diffMs = currentDateOnly.getTime() - pastDateOnly.getTime();
-    const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
-    
-    // Debug logging to understand what's happening
-    console.log('Date diff debug:', {
-      pastDate: pastDate.toISOString(),
-      currentDate: currentDate.toISOString(),
-      pastDateOnly: pastDateOnly.toISOString(),
-      currentDateOnly: currentDateOnly.toISOString(),
-      diffMs,
-      diffDays
-    });
-    
-    return diffDays;
+    return Math.round((currentDateOnly.getTime() - pastDateOnly.getTime()) / (1000 * 60 * 60 * 24));
   } catch (error) {
     console.error('Error calculating day difference:', error);
     return 0;
@@ -127,37 +113,3 @@ export const getDataFreshnessText = (latestRunDateString: string): string => {
   return 'Data may be outdated';
 };
 
-/**
- * Debug function to test date parsing - remove in production
- */
-export const debugDateParsing = () => {
-  // Simulate today being August 11th for testing
-  const simulatedToday = new Date('2025-08-11T12:00:00');
-  const testDates = [
-    '2025-08-09 18:39:36+00', // Should be "2 days ago"
-    '2025-08-10 18:39:36+00', // Should be "Yesterday"  
-    '2025-08-11 18:39:36+00'  // Should be "Today"
-  ];
-  
-  console.log('=== Date Parsing Debug ===');
-  console.log('Simulated current date:', simulatedToday.toLocaleDateString(), simulatedToday.toLocaleTimeString());
-  
-  testDates.forEach(dateStr => {
-    const parsed = parseRunDate(dateStr);
-    const diffDays = getDaysDifference(parsed, simulatedToday);
-    
-    // Manually format to test logic
-    let expectedFormat;
-    if (diffDays === 0) expectedFormat = 'Today';
-    else if (diffDays === 1) expectedFormat = 'Yesterday';
-    else if (diffDays > 1 && diffDays < 7) expectedFormat = `${diffDays} days ago`;
-    else expectedFormat = parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    
-    console.log(`Input: ${dateStr}`);
-    console.log(`Parsed: ${parsed.toLocaleDateString()} ${parsed.toLocaleTimeString()}`);
-    console.log(`Days diff: ${diffDays}`);
-    console.log(`Expected format: ${expectedFormat}`);
-    console.log(`Actual format: ${formatRunDate(dateStr)}`);
-    console.log('---');
-  });
-};
