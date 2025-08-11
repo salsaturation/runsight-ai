@@ -6,11 +6,11 @@ import { PaceTrendChart } from './dashboard/PaceTrendChart';
 import { ActivityTimeline } from './dashboard/ActivityTimeline';
 import { InsightCard } from './dashboard/InsightCard';
 import { TimePeriodSelector, TimePeriod, Breadcrumb, SectionIndicator } from './common/TimePeriodSelector';
-import { StandardButton } from './common/StandardButton';
+
 import { Heading, Section, EmphasisBox, visualHierarchy } from './common/VisualHierarchy';
 import { ErrorDisplay, useErrorTranslation } from './common/ErrorDisplay';
 import { standardTimePeriods } from '../lib/chartTheme';
-import { Activity, MapPin, Clock, Settings, RefreshCw, TrendingUp, TrendingDown, ChevronDown, ChevronUp, Lightbulb, TrendingUp as TrendingUpIcon } from 'lucide-react';
+import { Activity, MapPin, Clock, Settings, TrendingUp, TrendingDown, ChevronDown, ChevronUp, Lightbulb, TrendingUp as TrendingUpIcon } from 'lucide-react';
 import { filterOutliers, getOutlierStats } from '../lib/outlierDetection';
 import { getHighlightedPatterns, HighlightedPattern } from '../lib/smartHighlighting';
 import { useUserPreferences } from '../lib/userPreferences';
@@ -436,18 +436,6 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
               </p>
             </div>
             <div className="flex items-center space-x-2">
-              {onSync && (
-                <StandardButton
-                  onClick={onSync}
-                  variant="primary"
-                  size="md"
-                  icon={RefreshCw}
-                  iconPosition="left"
-                >
-                  Sync Data
-                </StandardButton>
-              )}
-              
               <TimePeriodSelector
                 selectedPeriod={selectedPeriod}
                 onPeriodChange={handlePeriodChange}
