@@ -14,6 +14,7 @@ import { Activity, MapPin, Clock, Settings, TrendingUp, TrendingDown, ChevronDow
 import { filterOutliers, getOutlierStats } from '../lib/outlierDetection';
 import { getHighlightedPatterns, HighlightedPattern } from '../lib/smartHighlighting';
 import { useUserPreferences } from '../lib/userPreferences';
+import { parseRunDate } from '../lib/dateUtils';
 
 interface ModernDashboardProps {
   user: User;
@@ -91,28 +92,28 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
       case 'last7':
         startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
         dateFilteredRuns = runs.filter(run => {
-          const runDate = new Date(run.start_date_local);
+          const runDate = parseRunDate(run.start_date_local);
           return runDate >= startDate;
         });
         break;
       case 'last30':
         startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
         dateFilteredRuns = runs.filter(run => {
-          const runDate = new Date(run.start_date_local);
+          const runDate = parseRunDate(run.start_date_local);
           return runDate >= startDate;
         });
         break;
       case 'last90':
         startDate = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
         dateFilteredRuns = runs.filter(run => {
-          const runDate = new Date(run.start_date_local);
+          const runDate = parseRunDate(run.start_date_local);
           return runDate >= startDate;
         });
         break;
       case 'thisMonth':
         startDate = new Date(now.getFullYear(), now.getMonth(), 1);
         dateFilteredRuns = runs.filter(run => {
-          const runDate = new Date(run.start_date_local);
+          const runDate = parseRunDate(run.start_date_local);
           return runDate >= startDate;
         });
         break;
@@ -120,14 +121,14 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
         startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
         const endDate = new Date(now.getFullYear(), now.getMonth(), 0);
         dateFilteredRuns = runs.filter(run => {
-          const runDate = new Date(run.start_date_local);
+          const runDate = parseRunDate(run.start_date_local);
           return runDate >= startDate && runDate <= endDate;
         });
         break;
       case 'thisYear':
         startDate = new Date(now.getFullYear(), 0, 1);
         dateFilteredRuns = runs.filter(run => {
-          const runDate = new Date(run.start_date_local);
+          const runDate = parseRunDate(run.start_date_local);
           return runDate >= startDate;
         });
         break;
@@ -135,7 +136,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
         startDate = new Date(now.getFullYear() - 1, 0, 1);
         const lastYearEnd = new Date(now.getFullYear() - 1, 11, 31);
         dateFilteredRuns = runs.filter(run => {
-          const runDate = new Date(run.start_date_local);
+          const runDate = parseRunDate(run.start_date_local);
           return runDate >= startDate && runDate <= lastYearEnd;
         });
         break;
@@ -186,7 +187,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
     const previousEndDate = new Date(Date.now() - periodDays * 24 * 60 * 60 * 1000);
     
     const previousRuns = runs.filter(run => {
-      const runDate = new Date(run.start_date_local);
+      const runDate = parseRunDate(run.start_date_local);
       return runDate >= previousStartDate && runDate <= previousEndDate;
     });
 
@@ -279,7 +280,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
 
     // Weekly pattern insight
     const runsByDay = filteredRuns.reduce((acc, run) => {
-      const day = new Date(run.start_date_local).getDay();
+      const day = parseRunDate(run.start_date_local).getDay();
       acc[day] = acc[day] || [];
       acc[day].push(run);
       return acc;
@@ -334,11 +335,11 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
     if (filteredRuns.length === 0) return 'No data';
     
     const latestRun = filteredRuns.reduce((latest, run) => 
-      new Date(run.start_date_local) > new Date(latest.start_date_local) ? run : latest
+      parseRunDate(run.start_date_local) > parseRunDate(latest.start_date_local) ? run : latest
     );
     
     const now = new Date();
-    const runDate = new Date(latestRun.start_date_local);
+    const runDate = parseRunDate(latestRun.start_date_local);
     
     // Calculate difference using local dates to avoid timezone issues
     const runDateOnly = new Date(runDate.getFullYear(), runDate.getMonth(), runDate.getDate());
@@ -564,7 +565,12 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
             >
               <ActivityTimeline
                 activities={filteredRuns
-                  .sort((a, b) => new Date(b.start_date_local).getTime() - new Date(a.start_date_local).getTime())
+                  .sort((a, b) => {
+                    // Use our fixed date parsing for sorting
+                    const dateA = parseRunDate(a.start_date_local);
+                    const dateB = parseRunDate(b.start_date_local);
+                    return dateB.getTime() - dateA.getTime();
+                  })
                   .slice(0, 8)
                 }
                 limit={8}
