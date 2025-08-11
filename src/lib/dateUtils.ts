@@ -27,13 +27,24 @@ export const parseRunDate = (dateString: string): Date => {
       const timeWithTz = parts[1];
       const timePart = timeWithTz.split('+')[0]; // Get "18:39:36"
       
-      // Create date as if it happened in local timezone
-      const localDateString = `${datePart}T${timePart}`;
-      const date = new Date(localDateString);
+      // The database stores the actual local time but with +00 timezone
+      // We need to parse it as UTC and then treat that as the local time
+      const utcDateString = `${datePart}T${timePart}Z`;
+      const utcDate = new Date(utcDateString);
+      
+      // Create a new date using the UTC components as local components
+      const date = new Date(
+        utcDate.getUTCFullYear(),
+        utcDate.getUTCMonth(),
+        utcDate.getUTCDate(),
+        utcDate.getUTCHours(),
+        utcDate.getUTCMinutes(),
+        utcDate.getUTCSeconds()
+      );
       
       // Check if the date is valid
       if (isNaN(date.getTime())) {
-        console.warn('Invalid parsed date:', localDateString, 'from:', dateString);
+        console.warn('Invalid parsed date from:', dateString);
         return new Date();
       }
       
