@@ -1,43 +1,23 @@
 // Simplified date utilities - work directly with database timestamps
 
 /**
- * Parse a date string from the database and return a Date object
- * Ultra-simple parsing - no conversion or normalization
+ * Return the raw database date string as-is
  */
-export const parseRunDate = (dateString: string): Date => {
-  if (!dateString) return new Date(); // Current date as fallback
-  const date = new Date(dateString);
-  return isNaN(date.getTime()) ? new Date() : date;
+export const parseRunDate = (dateString: string): string => {
+  return dateString || '';
 };
 
 /**
- * Format a run date for display, handling "Today", "Yesterday", etc.
- * Uses simple date arithmetic without normalization
+ * Show the raw database date as-is without any formatting or conversion
  */
 export const formatRunDate = (dateString: string): string => {
-  const runDate = new Date(dateString);
-  const now = new Date();
-  const diffMs = now.getTime() - runDate.getTime();
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  
-  if (diffDays === 0) return 'Today';
-  if (diffDays === 1) return 'Yesterday';
-  if (diffDays <= 14) return `${diffDays} days ago`;
-  
-  return runDate.toLocaleDateString('en-US', { 
-    month: 'short', 
-    day: 'numeric'
-  });
+  return dateString;
 };
 
 /**
- * Format a date for chart display
- * Simple chart date formatting
+ * Show the raw database date as-is for charts
  */
 export const formatChartDate = (dateString: string): string => {
-  return new Date(dateString).toLocaleDateString('en-US', { 
-    month: 'short', 
-    day: 'numeric'
-  });
+  return dateString;
 };
 
