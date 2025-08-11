@@ -556,7 +556,7 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
               level={2}
               icon={Clock}
               badge={{
-                text: `Latest ${Math.min(filteredRuns.length, 8)} runs`,
+                text: `${filteredRuns.length} runs from ${getPeriodLabel().toLowerCase()}`,
                 color: 'green'
               }}
               actions={
@@ -571,9 +571,8 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
                     const dateB = parseRunDate(b.start_date_local);
                     return dateB.getTime() - dateA.getTime();
                   })
-                  .slice(0, 8)
                 }
-                limit={8}
+                limit={10}
                 showWeather={chartSettings.showWeatherIndicators}
                 colorCodeByPerformance={true}
               />

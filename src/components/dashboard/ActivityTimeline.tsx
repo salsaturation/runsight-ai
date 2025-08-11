@@ -1,7 +1,7 @@
 import React from 'react';
 import { MapPin, Clock, Zap, Heart, Cloud, Sun, CloudRain } from 'lucide-react';
 import { EnrichedRun } from '../../types';
-import { formatRunDate, debugDateParsing } from '../../lib/dateUtils';
+import { formatRunDate } from '../../lib/dateUtils';
 
 interface ActivityTimelineProps {
   activities: EnrichedRun[];
@@ -18,20 +18,7 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({
 }) => {
   const displayActivities = activities.slice(0, limit);
 
-  // Debug logging to understand date issues
-  React.useEffect(() => {
-    if (activities.length > 0) {
-      console.log('ActivityTimeline received activities:', activities.length);
-      console.log('First few activities with dates:', activities.slice(0, 3).map(run => ({
-        name: run.name,
-        start_date_local: run.start_date_local,
-        formatted: formatRunDate(run.start_date_local)
-      })));
 
-      // Run debug function once
-      debugDateParsing();
-    }
-  }, [activities]);
 
   // Calculate average pace for performance comparison
   const avgPace = React.useMemo(() => {

@@ -64,7 +64,7 @@ export const formatRunDate = (dateString: string): string => {
     if (diffDays === 0) return 'Today';
     if (diffDays === 1) return 'Yesterday';
     if (diffDays === -1) return 'Tomorrow'; // Handle edge case
-    if (diffDays > 1 && diffDays < 7) return `${diffDays} days ago`;
+    if (diffDays > 1 && diffDays <= 14) return `${diffDays} days ago`;
     
     return date.toLocaleDateString('en-US', { 
       month: 'short', 
@@ -117,24 +117,33 @@ export const getDataFreshnessText = (latestRunDateString: string): string => {
  * Debug function to test date parsing - remove in production
  */
 export const debugDateParsing = () => {
-  const now = new Date();
+  // Simulate today being August 11th for testing
+  const simulatedToday = new Date('2025-08-11T12:00:00');
   const testDates = [
-    '2025-08-09 18:39:36+00',
-    '2025-08-10 18:39:36+00',
-    '2025-08-11 18:39:36+00'
+    '2025-08-09 18:39:36+00', // Should be "2 days ago"
+    '2025-08-10 18:39:36+00', // Should be "Yesterday"  
+    '2025-08-11 18:39:36+00'  // Should be "Today"
   ];
   
   console.log('=== Date Parsing Debug ===');
-  console.log('Current date:', now.toLocaleDateString(), now.toLocaleTimeString());
+  console.log('Simulated current date:', simulatedToday.toLocaleDateString(), simulatedToday.toLocaleTimeString());
   
   testDates.forEach(dateStr => {
     const parsed = parseRunDate(dateStr);
-    const formatted = formatRunDate(dateStr);
-    const diffDays = getDaysDifference(parsed, now);
+    const diffDays = getDaysDifference(parsed, simulatedToday);
+    
+    // Manually format to test logic
+    let expectedFormat;
+    if (diffDays === 0) expectedFormat = 'Today';
+    else if (diffDays === 1) expectedFormat = 'Yesterday';
+    else if (diffDays > 1 && diffDays < 7) expectedFormat = `${diffDays} days ago`;
+    else expectedFormat = parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    
     console.log(`Input: ${dateStr}`);
     console.log(`Parsed: ${parsed.toLocaleDateString()} ${parsed.toLocaleTimeString()}`);
-    console.log(`Formatted: ${formatted}`);
     console.log(`Days diff: ${diffDays}`);
+    console.log(`Expected format: ${expectedFormat}`);
+    console.log(`Actual format: ${formatRunDate(dateStr)}`);
     console.log('---');
   });
 };
