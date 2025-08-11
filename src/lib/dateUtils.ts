@@ -5,17 +5,30 @@
  * Handles timezone issues by ensuring consistent interpretation
  */
 export const parseRunDate = (dateString: string): Date => {
-  // Handle the case where the database returns dates with +00 timezone
-  // but they're actually local times that should be interpreted as such
-  let date: Date;
+  // The database stores start_date_local with +00 timezone due to PostgreSQL timestamptz normalization
+  // But this was originally the local time when the run happened
+  // We need to interpret it as the local date, ignoring the timezone conversion
   
   if (dateString.includes('+00')) {
-    // Remove the +00 timezone and parse as local time
-    const localDateString = dateString.replace('+00', '');
-    date = new Date(localDateString);
-  } else {
-    date = new Date(dateString);
+    // Extract just the date part and create a date in local timezone
+    const datePart = dateString.split(' ')[0]; // Get "2025-08-09"
+    const timePart = dateString.split(' ')[1].split('+')[0]; // Get "18:39:36"
+    
+    // Create date as if it happened in local timezone
+    const localDateString = `${datePart}T${timePart}`;
+    const date = new Date(localDateString);
+    
+    // Check if the date is valid
+    if (isNaN(date.getTime())) {
+      console.warn('Invalid date string:', dateString);
+      return new Date();
+    }
+    
+    return date;
   }
+  
+  // Fallback for dates without timezone info
+  const date = new Date(dateString);
   
   // Check if the date is valid
   if (isNaN(date.getTime())) {
