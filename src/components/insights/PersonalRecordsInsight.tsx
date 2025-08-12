@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Trophy, Calendar, MapPin, Thermometer, Cloud, TrendingUp, Award } from 'lucide-react';
 import { EnrichedRun } from '../../types';
 import { detectPersonalRecords, formatTime, formatPace, PersonalRecord } from '../../lib/insights/personalRecordsUtils';
+import { formatRunDate } from '../../lib/dateUtils';
 
 interface PersonalRecordsInsightProps {
   runs: EnrichedRun[];
@@ -35,11 +36,7 @@ export const PersonalRecordsInsight: React.FC<PersonalRecordsInsightProps> = ({ 
     : personalRecords.filter(pr => pr.distance === selectedDistance);
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
-    });
+    return formatRunDate(dateString);
   };
 
   return (

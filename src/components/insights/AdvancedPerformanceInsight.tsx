@@ -16,6 +16,7 @@ import {
   formatPace,
   formatTime
 } from '../../lib/insights/advancedPerformanceUtils';
+import { formatRunDate } from '../../lib/dateUtils';
 
 interface AdvancedPerformanceInsightProps {
   runs: EnrichedRun[];
@@ -133,7 +134,7 @@ export const AdvancedPerformanceInsight: React.FC<AdvancedPerformanceInsightProp
                 <div key={score.runId} className="p-4 border border-gray-200 rounded-lg">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-sm text-gray-500">
-                      {new Date(score.date).toLocaleDateString()}
+                      {formatRunDate(score.date)}
                     </span>
                     <span className={`px-2 py-1 rounded text-xs font-medium ${getEffortColor(score.effortScore)}`}>
                       {score.effortScore}/100

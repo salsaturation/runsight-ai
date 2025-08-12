@@ -8,6 +8,7 @@ import { NavigationBar, SyncPeriod } from './components/NavigationBar';
 import { ModernDashboard } from './components/ModernDashboard';
 import { InsightsPage } from './components/InsightsPage';
 import { GoalsPage } from './components/GoalsPage';
+import { formatRunDate } from './lib/dateUtils';
 import { DebugConsole } from './components/DebugConsole';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { ToastProvider, useToast } from './components/common/ErrorToast';
@@ -224,8 +225,8 @@ const getTimestamps = (period: SyncPeriod): { after: number; before: number } =>
       try {
           const { after, before } = getTimestamps(period);
 
-          let readableAfter = new Date(after * 1000).toLocaleDateString();
-          let readableBefore = new Date(before * 1000).toLocaleDateString();
+          let readableAfter = formatRunDate(new Date(after * 1000).toISOString());
+          let readableBefore = formatRunDate(new Date(before * 1000).toISOString());
           if (period === "allTime") readableAfter = "beginning of time";
 
           setSyncProgressMessage(`Fetching activities from ${readableAfter} to ${readableBefore}...`);

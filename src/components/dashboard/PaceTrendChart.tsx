@@ -4,6 +4,7 @@ import { TrendingUp, TrendingDown, Award, Calendar } from 'lucide-react';
 import { EnrichedRun } from '../../types';
 import { detectPersonalRecords, categorizeDistance } from '../../lib/insights/personalRecordsUtils';
 import { chartTheme, chartDefaults, createStandardTooltip, ChartTitle, ChartLegend, axisFormatters } from '../../lib/chartTheme';
+import { formatChartDate } from '../../lib/dateUtils';
 
 interface PaceTrendChartProps {
   data: EnrichedRun[];
@@ -64,10 +65,7 @@ export const PaceTrendChart: React.FC<PaceTrendChartProps> = ({
       
       return {
         date: new Date(run.start_date_local).getTime(), // Use timestamp for proper time scale
-        dateFormatted: new Date(run.start_date_local).toLocaleDateString('en-US', { 
-          month: 'short', 
-          day: 'numeric'
-        }),
+        dateFormatted: formatChartDate(run.start_date_local),
         pace: paceSeconds,
         movingAverage,
         isPR,
@@ -94,11 +92,10 @@ export const PaceTrendChart: React.FC<PaceTrendChartProps> = ({
   const formatPace = axisFormatters.pace;
 
   const CustomTooltip = createStandardTooltip({
-    date: (timestamp: number) => new Date(timestamp).toLocaleDateString('en-US', { 
-      weekday: 'short',
-      month: 'short', 
-      day: 'numeric'
-    }),
+    date: (timestamp: number) => {
+      const dateString = new Date(timestamp).toISOString();
+      return formatChartDate(dateString);
+    },
     pace: (value: number) => `${axisFormatters.pace(value)}/km`,
     distance: (value: number) => axisFormatters.distance(value * 1000),
     movingAverage: (value: number) => `${axisFormatters.pace(value)}/km (5-run avg)`
@@ -180,11 +177,8 @@ export const PaceTrendChart: React.FC<PaceTrendChartProps> = ({
               scale="time"
               domain={['dataMin', 'dataMax']}
               tickFormatter={(timestamp) => {
-                const date = new Date(timestamp);
-                return date.toLocaleDateString('en-US', { 
-                  month: 'short', 
-                  day: 'numeric'
-                });
+                const dateString = new Date(timestamp).toISOString();
+                return formatChartDate(dateString);
               }}
               {...chartDefaults.axis}
               label={{ value: 'Date', position: 'insideBottom', offset: -10 }}

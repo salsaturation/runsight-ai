@@ -8,16 +8,32 @@ export const parseRunDate = (dateString: string): string => {
 };
 
 /**
- * Show the raw database date as-is without any formatting or conversion
+ * Format database date string to DD MMM format (e.g., "09 Aug", "12 Jul")
  */
 export const formatRunDate = (dateString: string): string => {
-  return dateString;
+  if (!dateString) return '';
+  
+  const date = new Date(dateString);
+  if (isNaN(date.getTime())) return dateString; // Return original if invalid
+  
+  const day = date.getDate().toString().padStart(2, '0');
+  const month = date.toLocaleDateString('en-US', { month: 'short' });
+  
+  return `${day} ${month}`;
 };
 
 /**
- * Show the raw database date as-is for charts
+ * Format database date string for charts in DD MMM format (e.g., "09 Aug", "12 Jul")
  */
 export const formatChartDate = (dateString: string): string => {
-  return dateString;
+  if (!dateString) return '';
+  
+  const date = new Date(dateString);
+  if (isNaN(date.getTime())) return dateString; // Return original if invalid
+  
+  const day = date.getDate().toString().padStart(2, '0');
+  const month = date.toLocaleDateString('en-US', { month: 'short' });
+  
+  return `${day} ${month}`;
 };
 

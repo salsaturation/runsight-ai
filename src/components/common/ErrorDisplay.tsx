@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AlertTriangle, RefreshCw, ExternalLink, ChevronDown, ChevronUp, Info, X } from 'lucide-react';
+import { formatRunDate } from '../../lib/dateUtils';
 
 export interface ErrorDisplayProps {
   error: {
@@ -182,7 +183,7 @@ export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({
               )}
               {error.timestamp && (
                 <div className="mb-2">
-                  <span className="font-semibold">Time:</span> {new Date(error.timestamp).toLocaleString()}
+                  <span className="font-semibold">Time:</span> {formatRunDate(error.timestamp)}
                 </div>
               )}
               {error.details && (

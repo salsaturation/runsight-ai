@@ -1,5 +1,6 @@
 // src/lib/insights/consistencyUtils.ts
 import { EnrichedRun } from '../../types';
+import { formatRunDate } from '../dateUtils';
 
 export interface TimeGroupData {
   label: string; // e.g., "Week of Oct 26", "Nov 2023"
@@ -51,7 +52,7 @@ export const groupRunsByWeek = (runs: EnrichedRun[]): TimeGroupData[] => {
 
     if (!grouped[key]) {
       grouped[key] = {
-        label: `Week of ${weekStartDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`,
+        label: `Week of ${formatRunDate(weekStartDate.toISOString())}`,
         year: weekYear,
         period: week,
         totalDistance: 0,
