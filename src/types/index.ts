@@ -1,4 +1,8 @@
 // src/types/index.ts
+
+// Re-export advanced metrics types
+export * from './advancedMetrics';
+
 export interface User {
   id: string; // Supabase auth user ID (uuid)
   strava_id: number; // Strava athlete ID
