@@ -1,8 +1,9 @@
 import React from 'react';
 import { KeyPerformanceCard } from './KeyPerformanceCard';
 import { EnrichedRun } from '../../types';
-import { Activity, MapPin, Clock, TrendingUp } from 'lucide-react';
+import { Activity, MapPin, Clock, TrendingUp, Heart } from 'lucide-react';
 import { runningTerminology } from '../common/ContextualHelp';
+import { calculateACWRFromRuns, getACWRStatusColor } from '../../lib/training/acwrUtils';
 
 interface PrimaryKPISystemProps {
   runs: EnrichedRun[];
@@ -242,6 +243,37 @@ export const PrimaryKPISystem: React.FC<PrimaryKPISystemProps> = ({
         icon: <Clock className="w-6 h-6" />
       }
     ];
+
+    // Add ACWR status if we have enough data
+    if (runs.length >= 28) {
+      try {
+        const acwrResult = calculateACWRFromRuns(runs, 'distance');
+        const acwr = acwrResult.value;
+        
+        metrics.push({
+          id: 'acwr_status',
+          metric: 'Training Load',
+          value: acwr.acwr.toFixed(2),
+          unit: 'ACWR',
+          trend: 0, // ACWR trend would need historical data
+          trendDirection: 'stable',
+          comparisonPeriod: 'optimal zone: 0.8-1.3',
+          previousValue: acwr.status,
+          contextTooltip: 'Acute-to-Chronic Workload Ratio monitors training load to prevent overtraining. Optimal zone is 0.8-1.3.',
+          interpretation: acwr.status === 'optimal' ? 'Your training load is in the optimal zone for fitness gains with low injury risk.' :
+                         acwr.status === 'high-risk' ? 'Your training load is very high - consider reducing volume to prevent injury.' :
+                         acwr.status === 'caution' ? 'Your training load is elevated - monitor for signs of fatigue.' :
+                         'Your training load is low - you may be able to gradually increase training.',
+          actionableAdvice: acwr.recommendation,
+          confidence: acwrResult.confidence,
+          sampleSize: runs.length,
+          priority: acwr.status === 'high-risk' ? 'primary' : 'secondary',
+          icon: <Heart className="w-6 h-6" style={{ color: getACWRStatusColor(acwr.status) }} />
+        });
+      } catch (error) {
+        console.error('Error calculating ACWR:', error);
+      }
+    }
 
     return metrics;
   };

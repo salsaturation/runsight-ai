@@ -439,11 +439,31 @@ const PerformanceTab: React.FC<{ runs: EnrichedRun[] }> = ({ runs }) => (
   </div>
 );
 
-const TrainingTab: React.FC<{ runs: EnrichedRun[] }> = ({ runs }) => (
-  <div className="space-y-6">
-    <ConsistencyInsight runs={runs} />
-  </div>
-);
+const TrainingTab: React.FC<{ runs: EnrichedRun[] }> = ({ runs }) => {
+  // Import the TrainingLoadDashboard
+  const TrainingLoadDashboard = React.lazy(() => 
+    import('../training/TrainingLoadDashboard').then(module => ({ default: module.TrainingLoadDashboard }))
+  );
+
+  return (
+    <div className="space-y-6">
+      <React.Suspense fallback={
+        <div className="bg-white rounded-lg shadow p-6">
+          <div className="animate-pulse">
+            <div className="h-4 bg-gray-200 rounded w-1/4 mb-4"></div>
+            <div className="space-y-3">
+              <div className="h-3 bg-gray-200 rounded"></div>
+              <div className="h-3 bg-gray-200 rounded w-5/6"></div>
+            </div>
+          </div>
+        </div>
+      }>
+        <TrainingLoadDashboard runs={runs} />
+      </React.Suspense>
+      <ConsistencyInsight runs={runs} />
+    </div>
+  );
+};
 
 const EnvironmentTab: React.FC<{ runs: EnrichedRun[] }> = ({ runs }) => (
   <div className="space-y-6">
