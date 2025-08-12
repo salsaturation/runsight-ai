@@ -341,9 +341,12 @@ export const ModernDashboard: React.FC<ModernDashboardProps> = ({
     const now = new Date();
     const runDate = new Date(latestRun.start_date_local);
     
-    // Calculate difference using local dates to avoid timezone issues
-    const runDateOnly = new Date(runDate.getFullYear(), runDate.getMonth(), runDate.getDate());
-    const nowOnly = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    // Calculate difference using date strings to avoid timezone issues
+    const runDateStr = latestRun.start_date_local.substring(0, 10); // "2025-08-09"
+    const nowDateStr = now.toISOString().substring(0, 10); // "2025-08-11"
+    
+    const runDateOnly = new Date(runDateStr + 'T00:00:00Z');
+    const nowOnly = new Date(nowDateStr + 'T00:00:00Z');
     const daysSinceLastRun = Math.floor((nowOnly.getTime() - runDateOnly.getTime()) / (1000 * 60 * 60 * 24));
     
     if (daysSinceLastRun === 0) return 'Updated today';

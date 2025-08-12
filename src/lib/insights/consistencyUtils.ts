@@ -202,8 +202,8 @@ const calculateStreaks = (runs: EnrichedRun[]): { current: number; longest: numb
 
   // Calculate day streaks (consecutive days with runs)
   const runDates = runs.map(run => {
-    const date = new Date(run.start_date_local);
-    return date.toDateString();
+    // Extract just the date part to avoid timezone issues
+    return run.start_date_local.substring(0, 10); // "2025-08-09"
   });
 
   const uniqueDates = [...new Set(runDates)].sort();
