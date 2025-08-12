@@ -41,6 +41,13 @@ export const PaceTrendChart: React.FC<PaceTrendChartProps> = ({
 
     if (sortedRuns.length === 0) return [];
 
+    // Debug: Log the actual dates from database
+    console.log('🏃 PaceTrendChart - Raw database dates:', sortedRuns.map(run => ({
+      name: run.name,
+      start_date_local: run.start_date_local,
+      formatted: formatChartDate(run.start_date_local)
+    })));
+
     let bestPace = Infinity;
     
     return sortedRuns.map((run, index) => {
@@ -74,6 +81,15 @@ export const PaceTrendChart: React.FC<PaceTrendChartProps> = ({
         name: run.name
       };
     });
+
+    // Debug: Log the final chart data
+    console.log('📊 PaceTrendChart - Final chart data:', chartData.map(point => ({
+      dateFormatted: point.dateFormatted,
+      timestamp: point.date,
+      name: point.name
+    })));
+
+    return chartData;
   }, [data, showMovingAverage, highlightPersonalRecords, showWeatherIndicators]);
 
   // Calculate optimal tick count based on data range
