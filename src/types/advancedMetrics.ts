@@ -99,6 +99,7 @@ export interface AdvancedRunMetrics {
   // Pacing Analysis
   pacingConsistency?: number; // 0-100
   fatigueResistanceScore?: number; // 0-100
+  paceDecoupling?: number; // percentage decoupling for long runs
   
   // Data Quality and Metadata
   dataQuality: 'high' | 'medium' | 'low';

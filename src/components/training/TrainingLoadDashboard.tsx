@@ -3,8 +3,10 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { EnrichedRun, UserPhysiologyData } from '../../types';
 import { calculateTRIMP, interpretTRIMP } from '../../lib/training/trainingLoadUtils';
 import { calculateACWRFromRuns, getACWRStatusColor } from '../../lib/training/acwrUtils';
-import { calculateCTLATLTSB } from '../../lib/training/fitnessModelUtils';
+import { calculateFitnessMetrics } from '../../lib/training/fitnessModelUtils';
 import { getComprehensiveVO2MaxAnalysis } from '../../lib/training/vo2MaxUtils';
+import { calculatePSI, formatPSIScore, getPSIColorClass, analyzePSITrends } from '../../lib/training/psiUtils';
+import { calculatePaceDecoupling, formatDecouplingPercentage, getDecouplingColorClass } from '../../lib/training/paceDecouplingUtils';
 import { 
   Activity, 
   Heart, 
@@ -36,6 +38,7 @@ interface RecentRunData {
   trimp: number;
   adjustedPace?: number;
   psiScore?: number;
+  paceDecoupling?: number;
   vo2MaxEstimate?: number;
 }
 
@@ -66,8 +69,9 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
         ? calculateACWRFromRuns(filteredRuns, 'trimp')
         : null;
 
-      // CTL/ATL/TSB for fitness tracking
-      const fitnessMetrics = calculateCTLATLTSB(filteredRuns, userPhysiology);
+      // CTL/ATL/TSB for fitness tracking - need to convert runs to daily TRIMP data first
+      const dailyTRIMPData = convertRunsToDailyTRIMP(filteredRuns, userPhysiology);
+      const fitnessMetrics = dailyTRIMPData.length > 0 ? calculateFitnessMetrics(dailyTRIMPData).value : null;
 
       // VO2 Max Analysis
       const vo2MaxAnalysis = getComprehensiveVO2MaxAnalysis(
@@ -88,12 +92,18 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
       // Recent runs with detailed metrics (Requirement 5.3)
       const recentRunsData = calculateRecentRunsData(filteredRuns.slice(0, 10), userPhysiology);
 
+      // PSI trend analysis for heat acclimatization tracking
+      const psiTrends = filteredRuns.length >= 5 
+        ? analyzePSITrends(filteredRuns, userPhysiology, dateRange === '30d' ? 30 : dateRange === '60d' ? 60 : 90)
+        : null;
+
       return {
         acwr: acwrResult?.value,
         fitness: fitnessMetrics,
         vo2Max: vo2MaxAnalysis,
         weeklyTRIMP: weeklyData,
         recentRuns: recentRunsData,
+        psiTrends,
         totalRuns: filteredRuns.length
       };
     } catch (error) {
@@ -139,21 +149,48 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
       .slice(0, 8); // Last 8 weeks
   };
 
+  // Helper function to convert runs to daily TRIMP data
+  const convertRunsToDailyTRIMP = (runs: EnrichedRun[], physiology: UserPhysiologyData) => {
+    const dailyData: { [date: string]: number } = {};
+    
+    runs.forEach(run => {
+      const date = run.start_date_local.split('T')[0];
+      const trimpResult = calculateTRIMP(run, physiology);
+      
+      if (!dailyData[date]) {
+        dailyData[date] = 0;
+      }
+      dailyData[date] += trimpResult.value;
+    });
+    
+    return Object.entries(dailyData)
+      .map(([date, trimp]) => ({ date, trimp }))
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  };
+
   // Helper function to calculate recent runs data (Requirement 5.3)
   const calculateRecentRunsData = (runs: EnrichedRun[], physiology: UserPhysiologyData): RecentRunData[] => {
     return runs.map(run => {
       const trimpResult = calculateTRIMP(run, physiology);
       
-      // For now, we'll use placeholder values for adjusted pace and PSI
-      // These will be implemented in future tasks
+      // Calculate PSI (Physiological Strain Index)
+      const psiResult = calculatePSI(run, physiology);
+      const psiScore = psiResult.psiScore;
+      
+      // Calculate Pace Decoupling for long runs
+      const paceDecouplingResult = calculatePaceDecoupling(run, physiology);
+      const paceDecoupling = paceDecouplingResult?.decouplingPercentage;
+      
+      // For now, we'll use placeholder values for adjusted pace
+      // This will be implemented in future environmental adjustment tasks
       const adjustedPace = run.average_speed ? (1000 / run.average_speed) : undefined;
-      const psiScore = undefined; // Will be implemented in Task 9
       
       return {
         run,
         trimp: Math.round(trimpResult.value),
         adjustedPace,
         psiScore,
+        paceDecoupling,
         vo2MaxEstimate: undefined // Could add VO2 max estimate here
       };
     });
@@ -178,12 +215,14 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
   const handleExport = () => {
     if (!metrics) return;
     
-    const csvData = metrics.recentRuns.map(({ run, trimp, adjustedPace }) => ({
+    const csvData = metrics.recentRuns.map(({ run, trimp, adjustedPace, psiScore, paceDecoupling }) => ({
       Date: run.start_date_local.split('T')[0],
       Name: run.name,
       Distance: (run.distance / 1000).toFixed(2),
       Duration: Math.round(run.moving_time / 60),
       TRIMP: trimp,
+      PSI: psiScore !== undefined ? formatPSIScore(psiScore) : 'N/A',
+      'Pace Decoupling': paceDecoupling !== undefined ? formatDecouplingPercentage(paceDecoupling) : 'N/A',
       'Adjusted Pace': adjustedPace ? formatPace(adjustedPace) : 'N/A',
       'Average HR': run.average_heartrate || 'N/A'
     }));
@@ -458,12 +497,14 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
                   <th className="text-left py-3 px-2 font-medium text-gray-900">Run</th>
                   <th className="text-right py-3 px-2 font-medium text-gray-900">Distance</th>
                   <th className="text-right py-3 px-2 font-medium text-gray-900">TRIMP</th>
+                  <th className="text-right py-3 px-2 font-medium text-gray-900">PSI</th>
+                  <th className="text-right py-3 px-2 font-medium text-gray-900">Decoupling</th>
                   <th className="text-right py-3 px-2 font-medium text-gray-900">Pace</th>
                   <th className="text-right py-3 px-2 font-medium text-gray-900">Avg HR</th>
                 </tr>
               </thead>
               <tbody>
-                {metrics.recentRuns.map(({ run, trimp, adjustedPace }, index) => (
+                {metrics.recentRuns.map(({ run, trimp, adjustedPace, psiScore, paceDecoupling }, index) => (
                   <tr key={run.id} className="border-b border-gray-100 hover:bg-gray-50">
                     <td className="py-3 px-2 text-gray-600">
                       {formatDate(run.start_date_local)}
@@ -484,6 +525,33 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
                       }`}>
                         {trimp}
                       </span>
+                    </td>
+                    <td className="py-3 px-2 text-right">
+                      {psiScore !== undefined ? (
+                        <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                          psiScore > 7 ? 'bg-red-100 text-red-800' :
+                          psiScore > 5 ? 'bg-orange-100 text-orange-800' :
+                          psiScore > 3 ? 'bg-yellow-100 text-yellow-800' :
+                          'bg-green-100 text-green-800'
+                        }`}>
+                          {formatPSIScore(psiScore)}
+                        </span>
+                      ) : (
+                        <span className="text-gray-400 text-xs">N/A</span>
+                      )}
+                    </td>
+                    <td className="py-3 px-2 text-right">
+                      {paceDecoupling !== undefined ? (
+                        <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                          paceDecoupling > 10 ? 'bg-red-100 text-red-800' :
+                          paceDecoupling > 5 ? 'bg-yellow-100 text-yellow-800' :
+                          'bg-green-100 text-green-800'
+                        }`}>
+                          {formatDecouplingPercentage(paceDecoupling)}
+                        </span>
+                      ) : (
+                        <span className="text-gray-400 text-xs">N/A</span>
+                      )}
                     </td>
                     <td className="py-3 px-2 text-right text-gray-900">
                       {adjustedPace ? formatPace(adjustedPace) : 'N/A'}
@@ -545,12 +613,42 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
             </div>
           )}
 
+          {/* PSI-based recommendations */}
+          {metrics.psiTrends && metrics.psiTrends.recommendations.length > 0 && (
+            <div className={`p-4 rounded-lg border ${
+              metrics.psiTrends.highStrainDays > 3 ? 'bg-orange-50 border-orange-200' :
+              metrics.psiTrends.trend === 'improving' ? 'bg-green-50 border-green-200' :
+              'bg-blue-50 border-blue-200'
+            }`}>
+              <div className="font-medium text-gray-900 mb-2">
+                Heat Adaptation & Recovery
+                {metrics.psiTrends.highStrainDays > 3 && (
+                  <span className="ml-2 text-orange-600">⚠️</span>
+                )}
+              </div>
+              <ul className="text-sm text-gray-700 space-y-1">
+                {metrics.psiTrends.recommendations.slice(0, 3).map((rec, index) => (
+                  <li key={index} className="flex items-start">
+                    <span className="text-blue-500 mr-2">•</span>
+                    {rec}
+                  </li>
+                ))}
+              </ul>
+              {metrics.psiTrends.heatAcclimatization.status !== 'excellent' && (
+                <div className="mt-2 text-xs text-gray-600">
+                  Heat adaptation: {metrics.psiTrends.heatAcclimatization.status} 
+                  ({metrics.psiTrends.heatAcclimatization.progressScore}% progress)
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Data quality recommendations */}
           {!userPhysiology.restingHeartRate && (
             <div className="p-4 rounded-lg border bg-gray-50 border-gray-200">
               <div className="font-medium text-gray-900 mb-2">Improve Data Quality</div>
               <div className="text-sm text-gray-700">
-                💡 Add your resting and max heart rate in your profile for more accurate TRIMP calculations and personalized recommendations.
+                💡 Add your resting and max heart rate in your profile for more accurate TRIMP and PSI calculations and personalized recommendations.
               </div>
             </div>
           )}
