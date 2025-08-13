@@ -380,6 +380,91 @@ export interface EnvironmentalRecommendations {
   specificAdvice: string[];
 }
 
+// Advanced Pacing and Fatigue Analysis Types
+export interface NegativeSplitAnalysis {
+  probability: number; // 0-1 probability of negative splitting
+  confidenceLevel: 'low' | 'medium' | 'high';
+  historicalPattern: 'consistent-negative' | 'mixed' | 'consistent-positive';
+  averageSplitDifference: number; // seconds per km difference between halves
+  bestNegativeSplit: number; // Best negative split achieved (seconds per km)
+  worstPositiveSplit: number; // Worst positive split (seconds per km)
+  recommendations: string[];
+}
+
+export interface FatigueResistanceProfile {
+  overallScore: number; // 0-100, higher = better fatigue resistance
+  resistanceLevel: 'excellent' | 'good' | 'average' | 'needs-improvement';
+  
+  // Pace maintenance analysis
+  paceMaintenance: {
+    finalQuarterSlowdown: number; // Average slowdown in final 25% (seconds per km)
+    consistencyScore: number; // 0-100, how well pace is maintained
+    fatigueOnsetPoint: number; // Percentage of run where significant slowdown begins
+  };
+  
+  // Heart rate analysis
+  heartRateDrift: {
+    averageDrift: number; // Average HR increase over run duration (bpm)
+    driftRate: number; // HR increase per km (bpm/km)
+    cardiacEfficiency: number; // 0-100, ability to maintain HR efficiency
+  };
+  
+  // Distance-specific patterns
+  distanceProfiles: Array<{
+    distanceRange: string; // e.g., "5-10km"
+    fatigueResistance: number; // 0-100
+    typicalSlowdown: number; // seconds per km in final quarter
+    sampleSize: number;
+  }>;
+  
+  // Improvement tracking
+  improvementTrend: 'improving' | 'stable' | 'declining';
+  recentImprovement: number; // Change in score over last 30 days
+}
+
+export interface PacingIssueDetection {
+  issues: Array<{
+    type: 'excessive-early-pace' | 'poor-finishing-strength' | 'inconsistent-pacing' | 'inadequate-warmup';
+    severity: 'minor' | 'moderate' | 'significant';
+    frequency: number; // 0-1, how often this issue occurs
+    description: string;
+    impact: string; // How this affects performance
+    solutions: string[];
+  }>;
+  
+  overallPacingGrade: 'A' | 'B' | 'C' | 'D' | 'F';
+  primaryWeakness: string;
+  primaryStrength: string;
+  improvementPriority: string[];
+}
+
+export interface OptimalRaceStrategy {
+  distance: number;
+  targetPace: number; // seconds per km
+  
+  // Detailed pacing plan
+  pacingPlan: {
+    firstMile: { pace: number; effort: string; strategy: string };
+    earlyMiles: { pace: number; effort: string; strategy: string };
+    middleMiles: { pace: number; effort: string; strategy: string };
+    finalMiles: { pace: number; effort: string; strategy: string };
+    lastMile: { pace: number; effort: string; strategy: string };
+  };
+  
+  // Fatigue management
+  fatigueManagement: {
+    anticipatedFatiguePoint: number; // Percentage of race
+    fatigueCounterStrategies: string[];
+    mentalCues: string[];
+    physicalTechniques: string[];
+  };
+  
+  // Personal strategy based on patterns
+  personalizedAdvice: string[];
+  riskMitigation: string[];
+  confidenceFactors: string[];
+}
+
 // Export utility type for metric updates
 export interface MetricUpdate {
   runId: string;
