@@ -7,8 +7,7 @@ import {
 import { calculateACWRFromRuns } from '../../lib/training/acwrUtils';
 import { calculateFitnessMetricsFromRuns } from '../../lib/training/fitnessModelUtils';
 import { 
-  estimateRunningPower,
-  calculateTrainingZones 
+  estimateRunningPower
 } from '../../lib/training/powerEstimationUtils';
 import { 
   generateTrainingRecommendations,
@@ -62,7 +61,7 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
       const psiScore = run.weather_data && run.average_heartrate ? 
         calculatePSI(run, run.weather_data, userPhysiology).psiScore : undefined;
       const powerEstimate = userPhysiology.bodyWeight ? 
-        estimateRunningPower(run, userPhysiology.bodyWeight).estimatedPower : undefined;
+        estimateRunningPower(run, userPhysiology.bodyWeight).value : undefined;
       
       // Determine data quality
       let dataQuality: 'high' | 'medium' | 'low' = 'medium';
@@ -85,12 +84,12 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
 
   // Calculate ACWR
   const acwrResult = useMemo((): ACWRResult => {
-    return calculateACWRFromRuns(processedRuns, 'trimp');
+    return calculateACWRFromRuns(processedRuns, 'trimp').value;
   }, [processedRuns]);
 
   // Calculate CTL/ATL/TSB
   const fitnessMetrics = useMemo(() => {
-    return calculateFitnessMetricsFromRuns(processedRuns);
+    return calculateFitnessMetricsFromRuns(processedRuns).value;
   }, [processedRuns]);
 
   // Calculate weekly TRIMP data for chart
