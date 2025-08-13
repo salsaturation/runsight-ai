@@ -7,6 +7,7 @@ import { NavigationBar, SyncPeriod } from './components/NavigationBar';
 
 import { ModernDashboard } from './components/ModernDashboard';
 import { InsightsPage } from './components/InsightsPage';
+import { AdvancedPage } from './components/AdvancedPage';
 import { GoalsPage } from './components/GoalsPage';
 import { formatRunDate } from './lib/dateUtils';
 import { DebugConsole } from './components/DebugConsole';
@@ -17,7 +18,7 @@ import { apiClient } from './lib/secure-api-client';
 import { productionErrorHandler } from './lib/production-error-handler';
 
 // View type consistent with NavigationBar and App.tsx's previous definition
-type View = 'dashboard' | 'insights' | 'welcome' | 'callback' | 'loading' | 'goals' | 'settings';
+type View = 'dashboard' | 'insights' | 'advanced' | 'welcome' | 'callback' | 'loading' | 'goals' | 'settings';
 
 const SecureApp: React.FC = () => {
   const {
@@ -116,7 +117,7 @@ const SecureApp: React.FC = () => {
   }, [user]); // user is the dependency
 
   useEffect(() => {
-    if (user && user.id && (currentView === 'dashboard' || currentView === 'insights' || currentView === 'goals')) {
+    if (user && user.id && (currentView === 'dashboard' || currentView === 'insights' || currentView === 'advanced' || currentView === 'goals')) {
       // Pass true if authLoading is also true to avoid double loading indicators
       fetchData(authLoading);
     }
@@ -345,6 +346,14 @@ const getTimestamps = (period: SyncPeriod): { after: number; before: number } =>
         )}
         {currentView === 'insights' && (
           <InsightsPage
+            user={user}
+            runs={runs}
+            isLoading={dataLoading}
+            error={dataError}
+          />
+        )}
+        {currentView === 'advanced' && (
+          <AdvancedPage
             user={user}
             runs={runs}
             isLoading={dataLoading}

@@ -1,10 +1,10 @@
 // src/components/NavigationBar.tsx
 import React, { useState } from 'react';
-import { Menu, X, Activity, BarChart3, Target, Settings as SettingsIcon, RefreshCw, HelpCircle } from 'lucide-react';
+import { Menu, X, Activity, BarChart3, Target, Settings as SettingsIcon, RefreshCw, HelpCircle, Zap } from 'lucide-react';
 import { StandardDropdown } from './common/StandardButton';
 import { Heading } from './common/VisualHierarchy';
 
-type View = 'dashboard' | 'insights' | 'goals' | 'settings' | string;
+type View = 'dashboard' | 'insights' | 'advanced' | 'goals' | 'settings' | string;
 
 // Update SyncPeriod type to include specific string literals
 export type SyncPeriod = "14days" | "30days" | "60days" | "90days" | "thisYear" | "lastYear" | "allTime";
@@ -69,6 +69,12 @@ export const NavigationBar: React.FC<NavigationBarProps> = ({
       label: "Insights",
       viewName: "insights", 
       icon: BarChart3, 
+      isDisabled: false
+    },
+    { 
+      label: "Advanced",
+      viewName: "advanced", 
+      icon: Zap, 
       isDisabled: false
     },
     { 

@@ -2,10 +2,10 @@ import React, { useMemo } from 'react';
 import { EnrichedRun } from '../../types';
 import { ACWRResult } from '../../types/advancedMetrics';
 import { 
-  calculateTRIMP, 
-  calculateACWRFromRuns,
-  calculateCTLATLTSB 
+  calculateTRIMP
 } from '../../lib/training/trainingLoadUtils';
+import { calculateACWRFromRuns } from '../../lib/training/acwrUtils';
+import { calculateFitnessMetricsFromRuns } from '../../lib/training/fitnessModelUtils';
 import { 
   estimateRunningPower,
   calculateTrainingZones 
@@ -90,7 +90,7 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
 
   // Calculate CTL/ATL/TSB
   const fitnessMetrics = useMemo(() => {
-    return calculateCTLATLTSB(processedRuns);
+    return calculateFitnessMetricsFromRuns(processedRuns);
   }, [processedRuns]);
 
   // Calculate weekly TRIMP data for chart
@@ -251,7 +251,9 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
           {/* ACWR Status */}
           <div className="bg-gray-50 rounded-lg p-4">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-medium text-gray-700">ACWR Status</h3>
+              <h3 className="text-sm font-medium text-gray-700" title="Acute-to-Chronic Workload Ratio - measures injury risk">
+                ACWR Status
+              </h3>
               <div className={`px-2 py-1 rounded text-xs font-medium border ${getACWRStatusColor(acwrResult.status)}`}>
                 {acwrResult.status.replace('-', ' ')}
               </div>
@@ -262,16 +264,27 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
             <div className="text-xs text-gray-600">
               Optimal: 0.8 - 1.3
             </div>
+            <div className="text-xs text-gray-500 mt-1">
+              {acwrResult.status === 'optimal' ? 'Low injury risk' :
+               acwrResult.status === 'high-risk' ? 'High injury risk - reduce load' :
+               acwrResult.status === 'caution' ? 'Moderate risk - monitor closely' :
+               'Can increase training safely'}
+            </div>
           </div>
 
           {/* Current Fitness (CTL) */}
           <div className="bg-gray-50 rounded-lg p-4">
-            <h3 className="text-sm font-medium text-gray-700 mb-2">Fitness (CTL)</h3>
+            <h3 className="text-sm font-medium text-gray-700 mb-2" title="Chronic Training Load - your long-term fitness level">
+              Fitness (CTL)
+            </h3>
             <div className="text-2xl font-bold text-gray-900 mb-1">
               {Math.round(fitnessMetrics.ctl)}
             </div>
             <div className="text-xs text-gray-600">
-              Chronic Training Load
+              42-day average
+            </div>
+            <div className="text-xs text-gray-500 mt-1">
+              Higher = more fit
             </div>
           </div>
 
