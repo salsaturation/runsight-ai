@@ -177,22 +177,98 @@ export interface AdjustedPaceResult {
 }
 
 export interface EnvironmentalProfile {
-  optimalTemperature: number;
-  optimalHumidity: number;
-  heatTolerance: 'low' | 'medium' | 'high';
-  coldAdaptation: 'low' | 'medium' | 'high';
-  windSensitivity: 'low' | 'medium' | 'high';
+  // Personal tolerance profiles
+  heatTolerance: {
+    level: 'low' | 'medium' | 'high';
+    optimalTemperature: number; // Celsius
+    maxComfortableTemp: number; // Temperature where performance starts declining significantly
+    heatAdaptationScore: number; // 0-100, higher = better heat adaptation
+    improvementTrend: 'improving' | 'stable' | 'declining';
+  };
+  
+  coldAdaptation: {
+    level: 'low' | 'medium' | 'high';
+    minComfortableTemp: number; // Temperature where performance starts declining in cold
+    coldAdaptationScore: number; // 0-100, higher = better cold adaptation
+    improvementTrend: 'improving' | 'stable' | 'declining';
+  };
+  
+  // Optimal condition ranges
+  optimalConditions: {
+    temperatureRange: { min: number; max: number };
+    humidityRange: { min: number; max: number };
+    windSpeedMax: number;
+    confidenceScore: number; // 0-1 based on data quality and quantity
+  };
+  
+  // Performance patterns by condition
   performanceByTemperature: Array<{
-    tempRange: string;
-    avgPaceAdjustment: number;
+    temperatureRange: string; // e.g., "15-20°C"
+    minTemp: number;
+    maxTemp: number;
     runCount: number;
+    avgOriginalPace: number; // seconds per km
+    avgAdjustedPace: number; // seconds per km
+    performanceIndex: number; // 0-100, relative to personal best conditions
+    paceVariability: number; // standard deviation of paces in this range
+    confidenceLevel: number; // 0-1 based on sample size and consistency
   }>;
+  
   performanceByHumidity: Array<{
-    humidityRange: string;
-    avgPaceAdjustment: number;
+    humidityRange: string; // e.g., "40-60%"
+    minHumidity: number;
+    maxHumidity: number;
     runCount: number;
+    avgOriginalPace: number;
+    avgAdjustedPace: number;
+    performanceIndex: number;
+    paceVariability: number;
+    confidenceLevel: number;
   }>;
+  
+  performanceByWind: Array<{
+    windRange: string; // e.g., "0-10 km/h"
+    minWindSpeed: number;
+    maxWindSpeed: number;
+    runCount: number;
+    avgOriginalPace: number;
+    avgAdjustedPace: number;
+    performanceIndex: number;
+    paceVariability: number;
+    confidenceLevel: number;
+  }>;
+  
+  // Acclimatization tracking
+  acclimatization: {
+    heatAcclimatization: {
+      currentLevel: number; // 0-100
+      trend: 'improving' | 'stable' | 'declining';
+      recentImprovement: number; // Change in last 30 days
+      timeToAcclimate: number; // Estimated days to reach next level
+      progressHistory: Array<{
+        date: string;
+        level: number;
+        triggerConditions: { temperature?: number; humidity?: number };
+      }>;
+    };
+    coldAcclimatization: {
+      currentLevel: number; // 0-100
+      trend: 'improving' | 'stable' | 'declining';
+      recentImprovement: number; // Change in last 30 days
+      timeToAcclimate: number; // Estimated days to reach next level
+      progressHistory: Array<{
+        date: string;
+        level: number;
+        triggerConditions: { temperature?: number; humidity?: number };
+      }>;
+    };
+  };
+  
+  // Metadata
+  totalRunsAnalyzed: number;
+  dateRange: { start: string; end: string };
   lastCalculated: string;
+  dataQuality: 'high' | 'medium' | 'low';
 }
 
 export interface RaceTimePredictions {
@@ -286,6 +362,22 @@ export interface MetricCalculationResult<T> {
   dataQuality: DataQualityAssessment;
   calculationMethod: string;
   warnings?: string[];
+}
+
+export interface WeatherPerformancePattern {
+  conditionType: 'temperature' | 'humidity' | 'wind' | 'combined';
+  pattern: string; // Description of the pattern
+  strength: 'weak' | 'moderate' | 'strong';
+  confidence: number; // 0-1
+  recommendation: string;
+}
+
+export interface EnvironmentalRecommendations {
+  paceAdjustment: string;
+  hydrationAdvice: string;
+  clothingAdvice: string;
+  overallRating: 'excellent' | 'good' | 'fair' | 'challenging';
+  specificAdvice: string[];
 }
 
 // Export utility type for metric updates
