@@ -47,9 +47,11 @@ export const calculateACWRFromRuns = (
   }
 
   // Sort runs by date (most recent first)
-  const sortedRuns = [...runs].sort((a, b) => 
-    new Date(b.start_date_local).getTime() - new Date(a.start_date_local).getTime()
-  );
+  const sortedRuns = [...runs].sort((a, b) => {
+    const dateA = a.start_date_local || a.start_date;
+    const dateB = b.start_date_local || b.start_date;
+    return new Date(dateB).getTime() - new Date(dateA).getTime();
+  });
 
   // Group runs by date and calculate daily totals
   const dailyTotals = groupRunsByDate(sortedRuns, metric);
@@ -181,24 +183,33 @@ const calculateACWRConfidence = (
  * Group runs by date and calculate daily totals
  */
 const groupRunsByDate = (
-  runs: EnrichedRun[],
+  runs: EnrichedRun[] | any[],
   metric: 'distance' | 'trimp'
 ): Array<{ date: string; value: number }> => {
   const dailyTotals = new Map<string, number>();
   
   runs.forEach(run => {
-    const date = run.start_date_local.split('T')[0]; // Get date part only
+    // Handle both date formats
+    const dateStr = run.start_date_local || run.start_date;
+    if (!dateStr) return;
+    
+    const date = dateStr.split('T')[0]; // Get date part only
     const currentTotal = dailyTotals.get(date) || 0;
     
     let value: number;
     if (metric === 'distance') {
-      value = run.distance;
+      value = run.distance || 0;
     } else {
-      // Get TRIMP from advanced_metrics or estimate
-      value = run.advanced_metrics?.trimp || 0;
+      // Check multiple possible locations for TRIMP score
+      value = run.trimpScore || // From processed runs
+              run.advanced_metrics?.trimp || 
+              run.advanced_metrics?.estimatedTRIMP || 
+              0;
     }
     
-    dailyTotals.set(date, currentTotal + value);
+    if (value > 0) {
+      dailyTotals.set(date, currentTotal + value);
+    }
   });
   
   // Convert to array and sort by date (most recent first)

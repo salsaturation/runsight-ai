@@ -74,6 +74,9 @@ export const EnvironmentalAnalysis: React.FC<EnvironmentalAnalysisProps> = ({
   }, [runsWithWeather, userPhysiology]);
 
   const formatPace = (seconds: number): string => {
+    if (!seconds || isNaN(seconds) || seconds <= 0) {
+      return '--:--/km';
+    }
     const minutes = Math.floor(seconds / 60);
     const secs = Math.round(seconds % 60);
     return `${minutes}:${secs.toString().padStart(2, '0')}/km`;

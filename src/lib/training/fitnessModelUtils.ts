@@ -152,16 +152,27 @@ const interpretTSB = (tsb: number, ctl: number, atl: number): {
  * Calculate fitness metrics from runs data
  */
 export const calculateFitnessMetricsFromRuns = (
-  runs: EnrichedRun[]
+  runs: EnrichedRun[] | any[]
 ): MetricCalculationResult<FitnessMetrics> => {
   // Group runs by date and sum TRIMP scores
   const dailyTRIMP = new Map<string, number>();
 
   runs.forEach(run => {
-    const date = run.start_date_local.split('T')[0]; // Get date part only
-    const trimp = run.advanced_metrics?.trimp || run.advanced_metrics?.estimatedTRIMP || 0;
+    // Handle both date formats
+    const dateStr = run.start_date_local || run.start_date;
+    if (!dateStr) return;
     
-    dailyTRIMP.set(date, (dailyTRIMP.get(date) || 0) + trimp);
+    const date = dateStr.split('T')[0]; // Get date part only
+    
+    // Check multiple possible locations for TRIMP score
+    const trimp = run.trimpScore || // From processed runs
+                  run.advanced_metrics?.trimp || 
+                  run.advanced_metrics?.estimatedTRIMP || 
+                  0;
+    
+    if (trimp > 0) {
+      dailyTRIMP.set(date, (dailyTRIMP.get(date) || 0) + trimp);
+    }
   });
 
   // Convert to array format
