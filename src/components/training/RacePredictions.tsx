@@ -1,15 +1,14 @@
 import React, { useMemo } from 'react';
 import { EnrichedRun } from '../../types';
-import { Trophy, Target, TrendingUp, Clock, MapPin, Thermometer, Calendar } from 'lucide-react';
+import { Trophy, Target, TrendingUp, Clock, Thermometer, Calendar } from 'lucide-react';
 import { calculateFitnessMetricsFromRuns } from '../../lib/training/fitnessModelUtils';
 import {
-  predictRaceTime,
-  calculateConfidenceInterval,
-  adjustForEnvironmentalConditions,
-  generateRaceStrategy,
+  calculateAdvancedRacePrediction,
+  createRaceStrategy,
+  formatRaceTime,
+  formatPace,
   type RacePrediction,
-  type RaceStrategy,
-  type EnvironmentalAdjustment
+  type RaceStrategy
 } from '../../lib/training/racePredictionUtils';
 
 interface RacePredictionsProps {
@@ -45,18 +44,16 @@ export const RacePredictions: React.FC<RacePredictionsProps> = ({
     if (!fitnessMetrics || runs.length < 15) return null;
     
     return RACE_DISTANCES.map(race => {
-      const prediction = predictRaceTime(runs, race.distance, userPhysiology);
-      const confidence = calculateConfidenceInterval(prediction, runs, fitnessMetrics);
-      const strategy = generateRaceStrategy(runs, race.distance);
+      const prediction = calculateAdvancedRacePrediction(runs, race.distance);
+      const strategy = createRaceStrategy(prediction);
       
       return {
         ...race,
         prediction,
-        confidence,
         strategy
       };
     });
-  }, [runs, fitnessMetrics, userPhysiology]);
+  }, [runs, fitnessMetrics]);
 
   // Environmental adjustment examples
   const environmentalAdjustments = useMemo(() => {
@@ -89,22 +86,7 @@ export const RacePredictions: React.FC<RacePredictionsProps> = ({
     ];
   }, [racePredictions]);
 
-  const formatTime = (seconds: number): string => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secs = Math.round(seconds % 60);
-    
-    if (hours > 0) {
-      return `${hours}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-    }
-    return `${minutes}:${secs.toString().padStart(2, '0')}`;
-  };
 
-  const formatPace = (seconds: number): string => {
-    const minutes = Math.floor(seconds / 60);
-    const secs = Math.round(seconds % 60);
-    return `${minutes}:${secs.toString().padStart(2, '0')}/km`;
-  };
 
   const getConfidenceColor = (confidence: number): string => {
     if (confidence >= 0.8) return 'text-green-600 bg-green-50';
@@ -204,9 +186,9 @@ export const RacePredictions: React.FC<RacePredictionsProps> = ({
                       {race.name}
                     </h4>
                     <span className={`px-2 py-1 rounded text-xs font-medium ${
-                      getConfidenceColor(race.confidence.confidence)
+                      getConfidenceColor(race.prediction.confidence)
                     }`}>
-                      {Math.round(race.confidence.confidence * 100)}% confidence
+                      {Math.round(race.prediction.confidence * 100)}% confidence
                     </span>
                   </div>
                   
@@ -214,19 +196,19 @@ export const RacePredictions: React.FC<RacePredictionsProps> = ({
                     <div className="flex justify-between">
                       <span className="text-sm text-gray-600">Predicted Time:</span>
                       <span className="font-bold text-lg">
-                        {formatTime(race.prediction.predictedTime)}
+                        {formatRaceTime(race.prediction.predictedTime)}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-sm text-gray-600">Target Pace:</span>
                       <span className="font-medium">
-                        {formatPace(race.prediction.predictedTime / (race.distance / 1000))}
+                        {formatPace(race.prediction.predictedPace)}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-sm text-gray-600">Range:</span>
                       <span className="font-medium text-gray-700">
-                        {formatTime(race.confidence.lowerBound)} - {formatTime(race.confidence.upperBound)}
+                        {formatRaceTime(race.prediction.confidenceInterval.optimistic)} - {formatRaceTime(race.prediction.confidenceInterval.conservative)}
                       </span>
                     </div>
                     
@@ -234,8 +216,8 @@ export const RacePredictions: React.FC<RacePredictionsProps> = ({
                     <div className="mt-3 pt-3 border-t border-gray-200">
                       <div className="text-xs text-gray-600 mb-1">Strategy:</div>
                       <div className="text-sm text-gray-700">
-                        Start: {formatPace(race.strategy.pacingPlan.firstMile.pace)} • 
-                        Finish: {formatPace(race.strategy.pacingPlan.finalMiles.pace)}
+                        Start: {formatPace(race.strategy.paceStrategy.firstQuarter.pace)} • 
+                        Finish: {formatPace(race.strategy.paceStrategy.finalQuarter.pace)}
                       </div>
                     </div>
                   </div>
@@ -258,7 +240,7 @@ export const RacePredictions: React.FC<RacePredictionsProps> = ({
                       <span className="text-sm font-medium">{env.condition}</span>
                     </div>
                     <div className="text-right">
-                      <div className="font-bold">{formatTime(env.predictedTime)}</div>
+                      <div className="font-bold">{formatRaceTime(env.predictedTime)}</div>
                       <div className={`text-xs ${
                         env.adjustment > 0 ? 'text-red-600' : 
                         env.adjustment < 0 ? 'text-green-600' : 'text-gray-600'
@@ -291,20 +273,20 @@ export const RacePredictions: React.FC<RacePredictionsProps> = ({
                     </h4>
                     <div className="space-y-2 text-sm">
                       <div className="flex justify-between">
-                        <span className="text-gray-600">First Mile:</span>
-                        <span className="font-medium">{formatPace(tenKStrategy.pacingPlan.firstMile.pace)}</span>
+                        <span className="text-gray-600">First Quarter:</span>
+                        <span className="font-medium">{formatPace(tenKStrategy.paceStrategy.firstQuarter.pace)}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Middle Miles:</span>
-                        <span className="font-medium">{formatPace(tenKStrategy.pacingPlan.middleMiles.pace)}</span>
+                        <span className="text-gray-600">Second Quarter:</span>
+                        <span className="font-medium">{formatPace(tenKStrategy.paceStrategy.secondQuarter.pace)}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Final Miles:</span>
-                        <span className="font-medium">{formatPace(tenKStrategy.pacingPlan.finalMiles.pace)}</span>
+                        <span className="text-gray-600">Third Quarter:</span>
+                        <span className="font-medium">{formatPace(tenKStrategy.paceStrategy.thirdQuarter.pace)}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Fatigue Point:</span>
-                        <span className="font-medium">{tenKStrategy.fatigueManagement.anticipatedFatiguePoint}%</span>
+                        <span className="text-gray-600">Final Quarter:</span>
+                        <span className="font-medium">{formatPace(tenKStrategy.paceStrategy.finalQuarter.pace)}</span>
                       </div>
                     </div>
                   </div>
@@ -315,7 +297,7 @@ export const RacePredictions: React.FC<RacePredictionsProps> = ({
                       Key Advice
                     </h4>
                     <ul className="space-y-2">
-                      {tenKStrategy.personalizedAdvice.slice(0, 4).map((advice, index) => (
+                      {tenKStrategy.pacingAdvice.slice(0, 4).map((advice: string, index: number) => (
                         <li key={index} className="flex items-start text-sm text-gray-700">
                           <span className="text-blue-500 mr-2 mt-0.5">•</span>
                           {advice}
