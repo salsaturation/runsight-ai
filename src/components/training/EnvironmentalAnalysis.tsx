@@ -27,7 +27,7 @@ export const EnvironmentalAnalysis: React.FC<EnvironmentalAnalysisProps> = ({
 }) => {
   // Filter runs with weather data
   const runsWithWeather = useMemo(() => 
-    runs.filter(run => run.weather_data), [runs]);
+    Array.isArray(runs) ? runs.filter(run => run.weather_data) : [], [runs]);
 
   // Environmental profile
   const environmentalProfile = useMemo(() => {
@@ -139,7 +139,7 @@ export const EnvironmentalAnalysis: React.FC<EnvironmentalAnalysisProps> = ({
             Need at least 3 runs with weather data for environmental analysis
           </div>
           <div className="text-sm text-gray-400">
-            Runs with weather: {runsWithWeather.length} / {runs.length}
+            Runs with weather: {runsWithWeather.length} / {Array.isArray(runs) ? runs.length : 0}
           </div>
         </div>
       </div>
