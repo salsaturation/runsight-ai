@@ -123,52 +123,50 @@ export const RacePredictions: React.FC<RacePredictionsProps> = ({
         </h2>
 
         {/* Current Fitness Status */}
-        {fitnessMetrics && (
-          <div className="mb-8">
-            <h3 className="text-lg font-medium text-gray-900 mb-4">Current Fitness Status</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              
-              <div className="bg-blue-50 rounded-lg p-4">
-                <div className="flex items-center mb-2">
-                  <TrendingUp className="w-5 h-5 text-blue-600 mr-2" />
-                  <h4 className="font-medium text-gray-900">Fitness (CTL)</h4>
-                </div>
-                <div className="text-2xl font-bold text-blue-600 mb-1">
-                  {Math.round(fitnessMetrics.ctl)}
-                </div>
-                <div className="text-sm text-gray-600">
-                  Long-term fitness
-                </div>
+        <div className="mb-8">
+          <h3 className="text-lg font-medium text-gray-900 mb-4">Current Fitness Status</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            
+            <div className="bg-blue-50 rounded-lg p-4">
+              <div className="flex items-center mb-2">
+                <TrendingUp className="w-5 h-5 text-blue-600 mr-2" />
+                <h4 className="font-medium text-gray-900">Fitness (CTL)</h4>
               </div>
-
-              <div className="bg-purple-50 rounded-lg p-4">
-                <div className="flex items-center mb-2">
-                  <Target className="w-5 h-5 text-purple-600 mr-2" />
-                  <h4 className="font-medium text-gray-900">Form (TSB)</h4>
-                </div>
-                <div className={`text-2xl font-bold mb-1 ${getFormColor(fitnessMetrics.tsb)}`}>
-                  {fitnessMetrics.tsb > 0 ? '+' : ''}{Math.round(fitnessMetrics.tsb)}
-                </div>
-                <div className="text-sm text-gray-600">
-                  Race readiness
-                </div>
+              <div className="text-2xl font-bold text-blue-600 mb-1">
+                {fitnessMetrics ? Math.round(fitnessMetrics.ctl) : '0'}
               </div>
+              <div className="text-sm text-gray-600">
+                Long-term fitness
+              </div>
+            </div>
 
-              <div className="bg-green-50 rounded-lg p-4">
-                <div className="flex items-center mb-2">
-                  <Trophy className="w-5 h-5 text-green-600 mr-2" />
-                  <h4 className="font-medium text-gray-900">Prediction Quality</h4>
-                </div>
-                <div className="text-2xl font-bold text-green-600 mb-1">
-                  {runs.length >= 30 ? 'High' : runs.length >= 20 ? 'Good' : 'Fair'}
-                </div>
-                <div className="text-sm text-gray-600">
-                  Based on {runs.length} runs
-                </div>
+            <div className="bg-purple-50 rounded-lg p-4">
+              <div className="flex items-center mb-2">
+                <Target className="w-5 h-5 text-purple-600 mr-2" />
+                <h4 className="font-medium text-gray-900">Form (TSB)</h4>
+              </div>
+              <div className={`text-2xl font-bold mb-1 ${getFormColor(fitnessMetrics?.tsb || 0)}`}>
+                {fitnessMetrics ? (fitnessMetrics.tsb > 0 ? '+' : '') + Math.round(fitnessMetrics.tsb) : '0'}
+              </div>
+              <div className="text-sm text-gray-600">
+                Race readiness
+              </div>
+            </div>
+
+            <div className="bg-green-50 rounded-lg p-4">
+              <div className="flex items-center mb-2">
+                <Trophy className="w-5 h-5 text-green-600 mr-2" />
+                <h4 className="font-medium text-gray-900">Prediction Quality</h4>
+              </div>
+              <div className="text-2xl font-bold text-green-600 mb-1">
+                {runs.length >= 30 ? 'High' : runs.length >= 20 ? 'Good' : 'Fair'}
+              </div>
+              <div className="text-sm text-gray-600">
+                Based on {runs.length} runs
               </div>
             </div>
           </div>
-        )}
+        </div>
 
         {/* Race Predictions */}
         {racePredictions && (
