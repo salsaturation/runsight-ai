@@ -103,6 +103,16 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
     const weeks = new Map<string, WeeklyTRIMPData>();
     const now = new Date();
     
+    // Debug: Log TRIMP scores to help identify issues
+    console.log('🏃 TrainingLoadDashboard - Processing runs for weekly TRIMP:', {
+      totalRuns: processedRuns.length,
+      sampleTRIMPScores: processedRuns.slice(0, 5).map(r => ({ 
+        date: r.start_date_local, 
+        trimp: r.trimpScore,
+        hasTrimp: !!r.trimpScore && !isNaN(r.trimpScore)
+      }))
+    });
+    
     // Initialize last 8 weeks
     for (let i = 7; i >= 0; i--) {
       const weekStart = new Date(now);
@@ -125,7 +135,8 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
     
     // Aggregate runs by week
     processedRuns.forEach(run => {
-      const runDate = new Date(run.start_date);
+      // Use start_date_local for consistency with other components
+      const runDate = new Date(run.start_date_local);
       const weekStart = new Date(runDate);
       weekStart.setDate(runDate.getDate() - runDate.getDay());
       weekStart.setHours(0, 0, 0, 0);
@@ -133,7 +144,7 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
       const weekKey = weekStart.toISOString().split('T')[0];
       const weekData = weeks.get(weekKey);
       
-      if (weekData) {
+      if (weekData && run.trimpScore && !isNaN(run.trimpScore)) {
         weekData.totalTRIMP += run.trimpScore;
         weekData.totalDistance += run.distance / 1000;
         weekData.runCount += 1;
@@ -171,7 +182,7 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
   // Recent runs (last 10)
   const recentRuns = useMemo(() => {
     return processedRuns
-      .sort((a, b) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime())
+      .sort((a, b) => new Date(b.start_date_local).getTime() - new Date(a.start_date_local).getTime())
       .slice(0, 10);
   }, [processedRuns]);
 
@@ -412,7 +423,7 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
                   return (
                     <tr key={run.id} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
                       <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
-                        {formatDate(run.start_date)}
+                        {formatDate(run.start_date_local)}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
                         {(run.distance / 1000).toFixed(1)}km
