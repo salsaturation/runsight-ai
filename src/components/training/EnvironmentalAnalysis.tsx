@@ -79,6 +79,9 @@ export const EnvironmentalAnalysis: React.FC<EnvironmentalAnalysisProps> = ({
 
   // Recent environmental impacts
   const recentEnvironmentalImpacts = useMemo(() => {
+    if (!Array.isArray(runsWithWeather) || runsWithWeather.length === 0) {
+      return [];
+    }
     return runsWithWeather.slice(0, 10).map(run => {
       const adjustedPace = calculateAdjustedPace(run, run.weather_data!);
       const psi = run.average_heartrate ? 
@@ -154,7 +157,7 @@ export const EnvironmentalAnalysis: React.FC<EnvironmentalAnalysisProps> = ({
         </h2>
 
         {/* Environmental Performance Overview */}
-        {environmentalProfile && (
+        {environmentalProfile && environmentalProfile.performanceByTemperature && Array.isArray(environmentalProfile.performanceByTemperature) && (
           <div className="mb-8">
             <h3 className="text-lg font-medium text-gray-900 mb-4">Performance by Temperature</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -306,7 +309,7 @@ export const EnvironmentalAnalysis: React.FC<EnvironmentalAnalysisProps> = ({
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {recentEnvironmentalImpacts.map(({ run, adjustedPace, psi, weatherImpact }, index) => (
+                {Array.isArray(recentEnvironmentalImpacts) && recentEnvironmentalImpacts.map(({ run, adjustedPace, psi, weatherImpact }, index) => (
                   <tr key={run.id} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
                     <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-900">
                       {new Date(run.start_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
