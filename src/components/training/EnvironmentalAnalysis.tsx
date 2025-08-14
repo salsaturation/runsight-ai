@@ -4,15 +4,11 @@ import { CloudRain, Thermometer, Wind, Droplets, Sun, Snowflake, AlertTriangle }
 import { 
   calculateAdjustedPace, 
   calculatePSI,
-  buildEnvironmentalProfile
-} from '../../lib/training/environmentalUtils';
-import {
   buildEnvironmentalProfile,
   identifyWeatherPerformancePatterns,
-  getEnvironmentalRecommendations,
-  type EnvironmentalProfile,
-  type WeatherPerformancePattern
-} from '../../lib/training/environmentalProfilingUtils';
+  getEnvironmentalRecommendations
+} from '../../lib/training/environmentalUtils';
+
 
 interface EnvironmentalAnalysisProps {
   runs: EnrichedRun[];
@@ -64,9 +60,9 @@ export const EnvironmentalAnalysis: React.FC<EnvironmentalAnalysisProps> = ({
 
   // Weather performance patterns
   const performancePatterns = useMemo(() => {
-    if (!environmentalProfile) return null;
-    return identifyWeatherPerformancePatterns(environmentalProfile);
-  }, [environmentalProfile]);
+    if (runsWithWeather.length < 5) return null;
+    return identifyWeatherPerformancePatterns(runsWithWeather);
+  }, [runsWithWeather]);
 
   // Environmental recommendations
   const environmentalRecommendations = useMemo(() => {
