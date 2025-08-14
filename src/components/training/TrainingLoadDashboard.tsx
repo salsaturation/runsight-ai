@@ -17,6 +17,8 @@ import {
   calculatePSI,
   calculateAdjustedPace 
 } from '../../lib/training/environmentalUtils';
+import { ProfileSetupPrompt } from '../common/ProfileSetupPrompt';
+import { useUserPhysiology } from '../common/UserProfileSetup';
 
 interface TrainingLoadDashboardProps {
   runs: EnrichedRun[];
@@ -52,16 +54,19 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
   userPhysiology = {},
   className = ''
 }) => {
+  // Use local user physiology data if not provided via props
+  const { data: localUserData, hasRequiredData, updateData } = useUserPhysiology();
+  const effectiveUserPhysiology = Object.keys(userPhysiology).length > 0 ? userPhysiology : localUserData;
   // Process runs with advanced metrics
   const processedRuns = useMemo((): ProcessedRun[] => {
     return runs.map(run => {
-      const trimp = calculateTRIMP(run, userPhysiology);
+      const trimp = calculateTRIMP(run, effectiveUserPhysiology);
       const adjustedPace = run.weather_data ? 
         calculateAdjustedPace(run, run.weather_data).adjustedPace : undefined;
       const psiScore = run.weather_data && run.average_heartrate ? 
-        calculatePSI(run, run.weather_data, userPhysiology).psiScore : undefined;
-      const powerEstimate = userPhysiology.bodyWeight ? 
-        estimateRunningPower(run, userPhysiology.bodyWeight).value : undefined;
+        calculatePSI(run, run.weather_data, effectiveUserPhysiology).psiScore : undefined;
+      const powerEstimate = effectiveUserPhysiology.bodyWeight ? 
+        estimateRunningPower(run, effectiveUserPhysiology.bodyWeight).value : undefined;
       
       // Determine data quality
       let dataQuality: 'high' | 'medium' | 'low' = 'medium';
@@ -156,12 +161,12 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
         fatigueLevel: safeMetrics.tsb < -10 ? 'high' : safeMetrics.tsb > 10 ? 'low' : 'moderate',
         injuryRisk: acwrResult.status === 'high-risk' ? 'high' : 'low'
       },
-      experienceLevel: userPhysiology.fitnessLevel || 'intermediate',
+      experienceLevel: effectiveUserPhysiology.fitnessLevel || 'intermediate',
       availableTime: 8
     };
     
     return generateTrainingRecommendations(runs, context).slice(0, 3); // Top 3 recommendations
-  }, [runs, acwrResult, safeMetrics, weeklyTRIMPData, userPhysiology]);
+  }, [runs, acwrResult, safeMetrics, weeklyTRIMPData, effectiveUserPhysiology]);
 
   // Recent runs (last 10)
   const recentRuns = useMemo(() => {
@@ -245,6 +250,22 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
         <h2 className="text-xl font-semibold text-gray-900 mb-6">
           Training Load Dashboard
         </h2>
+
+        {/* Profile Setup Prompt */}
+        {!hasRequiredData && (
+          <ProfileSetupPrompt
+            variant="banner"
+            title="Enhance Your Training Analysis"
+            message="Add your heart rate data to unlock TRIMP calculations and more accurate training load metrics."
+            missingFields={[
+              ...(!effectiveUserPhysiology.maxHeartRate ? ['maxHeartRate'] : []),
+              ...(!effectiveUserPhysiology.restingHeartRate ? ['restingHeartRate'] : []),
+              ...(!effectiveUserPhysiology.bodyWeight ? ['bodyWeight'] : [])
+            ]}
+            onComplete={updateData}
+            className="mb-6"
+          />
+        )}
 
         {/* ACWR Status and Key Metrics */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">

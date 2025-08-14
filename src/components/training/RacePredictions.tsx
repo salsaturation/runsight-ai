@@ -2,6 +2,8 @@ import React, { useMemo } from 'react';
 import { EnrichedRun } from '../../types';
 import { Trophy, Target, TrendingUp, Clock, Thermometer, Calendar } from 'lucide-react';
 import { useFitnessMetrics } from '../../hooks/useFitnessMetrics';
+import { ProfileSetupPrompt } from '../common/ProfileSetupPrompt';
+import { useUserPhysiology } from '../common/UserProfileSetup';
 import {
   calculateAdvancedRacePrediction,
   createRaceStrategy,
@@ -33,6 +35,9 @@ export const RacePredictions: React.FC<RacePredictionsProps> = ({
   userPhysiology = {},
   className = ''
 }) => {
+  // Use local user physiology data if not provided via props
+  const { data: localUserData, hasCompleteData, updateData } = useUserPhysiology();
+  const effectiveUserPhysiology = Object.keys(userPhysiology).length > 0 ? userPhysiology : localUserData;
   // Calculate current fitness metrics using shared hook
   const { fitnessMetrics } = useFitnessMetrics(runs, 10);
 
@@ -121,6 +126,23 @@ export const RacePredictions: React.FC<RacePredictionsProps> = ({
         <h2 className="text-xl font-semibold text-gray-900 mb-6">
           Race Time Predictions
         </h2>
+
+        {/* Profile Setup Prompt */}
+        {!hasCompleteData && (
+          <ProfileSetupPrompt
+            variant="banner"
+            title="Improve Race Predictions"
+            message="Complete your profile to get more accurate race time predictions and personalized pacing strategies."
+            missingFields={[
+              ...(!effectiveUserPhysiology.maxHeartRate ? ['maxHeartRate'] : []),
+              ...(!effectiveUserPhysiology.restingHeartRate ? ['restingHeartRate'] : []),
+              ...(!effectiveUserPhysiology.bodyWeight ? ['bodyWeight'] : []),
+              ...(!effectiveUserPhysiology.age ? ['age'] : [])
+            ]}
+            onComplete={updateData}
+            className="mb-6"
+          />
+        )}
 
         {/* Current Fitness Status */}
         <div className="mb-8">
