@@ -78,7 +78,7 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
       
       return {
         ...run,
-        trimpScore: trimp.value,
+        trimpScore: trimp?.value || 0,
         adjustedPace,
         psiScore,
         powerEstimate,
@@ -109,8 +109,10 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
       sampleTRIMPScores: processedRuns.slice(0, 5).map(r => ({ 
         date: r.start_date_local, 
         trimp: r.trimpScore,
-        hasTrimp: !!r.trimpScore && !isNaN(r.trimpScore)
-      }))
+        hasTrimp: !!r.trimpScore && !isNaN(r.trimpScore),
+        trimpType: typeof r.trimpScore
+      })),
+      totalValidTRIMP: processedRuns.filter(r => r.trimpScore && !isNaN(r.trimpScore)).length
     });
     
     // Initialize last 8 weeks
@@ -134,6 +136,7 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
     }
     
     // Aggregate runs by week
+    let aggregatedRuns = 0;
     processedRuns.forEach(run => {
       // Use start_date_local for consistency with other components
       const runDate = new Date(run.start_date_local);
@@ -149,7 +152,17 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
         weekData.totalDistance += run.distance / 1000;
         weekData.runCount += 1;
         weekData.avgTRIMP = weekData.totalTRIMP / weekData.runCount;
+        aggregatedRuns++;
       }
+    });
+    
+    console.log('🏃 TrainingLoadDashboard - Weekly aggregation complete:', {
+      aggregatedRuns,
+      weeklyData: Array.from(weeks.values()).map(w => ({
+        week: w.week,
+        totalTRIMP: w.totalTRIMP,
+        runCount: w.runCount
+      }))
     });
     
     return Array.from(weeks.values()).sort((a, b) => 
