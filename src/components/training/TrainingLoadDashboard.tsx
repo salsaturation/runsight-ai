@@ -5,7 +5,7 @@ import {
   calculateTRIMP
 } from '../../lib/training/trainingLoadUtils';
 import { calculateACWRFromRuns } from '../../lib/training/acwrUtils';
-import { calculateFitnessMetricsFromRuns } from '../../lib/training/fitnessModelUtils';
+import { useFitnessMetrics } from '../../hooks/useFitnessMetrics';
 import { 
   estimateRunningPower
 } from '../../lib/training/powerEstimationUtils';
@@ -87,10 +87,11 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
     return calculateACWRFromRuns(processedRuns, 'trimp').value;
   }, [processedRuns]);
 
-  // Calculate CTL/ATL/TSB
-  const fitnessMetrics = useMemo(() => {
-    return calculateFitnessMetricsFromRuns(processedRuns).value;
-  }, [processedRuns]);
+  // Calculate CTL/ATL/TSB using shared hook
+  const { fitnessMetrics } = useFitnessMetrics(processedRuns, 1);
+  
+  // Fallback metrics if calculation fails
+  const safeMetrics = fitnessMetrics || { ctl: 0, atl: 0, tsb: 0, rampRate: 0, confidence: 0 };
 
   // Calculate weekly TRIMP data for chart
   const weeklyTRIMPData = useMemo((): WeeklyTRIMPData[] => {
@@ -152,7 +153,7 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
       },
       recentPerformance: {
         trend: 'stable',
-        fatigueLevel: fitnessMetrics.tsb < -10 ? 'high' : fitnessMetrics.tsb > 10 ? 'low' : 'moderate',
+        fatigueLevel: safeMetrics.tsb < -10 ? 'high' : safeMetrics.tsb > 10 ? 'low' : 'moderate',
         injuryRisk: acwrResult.status === 'high-risk' ? 'high' : 'low'
       },
       experienceLevel: userPhysiology.fitnessLevel || 'intermediate',
@@ -160,7 +161,7 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
     };
     
     return generateTrainingRecommendations(runs, context).slice(0, 3); // Top 3 recommendations
-  }, [runs, acwrResult, fitnessMetrics, weeklyTRIMPData, userPhysiology]);
+  }, [runs, acwrResult, safeMetrics, weeklyTRIMPData, userPhysiology]);
 
   // Recent runs (last 10)
   const recentRuns = useMemo(() => {
@@ -277,7 +278,7 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
               Fitness (CTL)
             </h3>
             <div className="text-2xl font-bold text-gray-900 mb-1">
-              {Math.round(fitnessMetrics.ctl)}
+              {Math.round(safeMetrics.ctl)}
             </div>
             <div className="text-xs text-gray-600">
               42-day average
@@ -291,7 +292,7 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
           <div className="bg-gray-50 rounded-lg p-4">
             <h3 className="text-sm font-medium text-gray-700 mb-2">Fatigue (ATL)</h3>
             <div className="text-2xl font-bold text-gray-900 mb-1">
-              {Math.round(fitnessMetrics.atl)}
+              {Math.round(safeMetrics.atl)}
             </div>
             <div className="text-xs text-gray-600">
               Acute Training Load
@@ -301,11 +302,11 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
           {/* Form (TSB) */}
           <div className="bg-gray-50 rounded-lg p-4">
             <h3 className="text-sm font-medium text-gray-700 mb-2">Form (TSB)</h3>
-            <div className={`text-2xl font-bold mb-1 ${getTSBStatusColor(fitnessMetrics.tsb)}`}>
-              {fitnessMetrics.tsb > 0 ? '+' : ''}{Math.round(fitnessMetrics.tsb)}
+            <div className={`text-2xl font-bold mb-1 ${getTSBStatusColor(safeMetrics.tsb)}`}>
+              {safeMetrics.tsb > 0 ? '+' : ''}{Math.round(safeMetrics.tsb)}
             </div>
             <div className="text-xs text-gray-600">
-              {getTSBStatus(fitnessMetrics.tsb)}
+              {getTSBStatus(safeMetrics.tsb)}
             </div>
           </div>
         </div>

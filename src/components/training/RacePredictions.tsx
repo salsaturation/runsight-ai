@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { EnrichedRun } from '../../types';
 import { Trophy, Target, TrendingUp, Clock, Thermometer, Calendar } from 'lucide-react';
-import { calculateFitnessMetricsFromRuns } from '../../lib/training/fitnessModelUtils';
+import { useFitnessMetrics } from '../../hooks/useFitnessMetrics';
 import {
   calculateAdvancedRacePrediction,
   createRaceStrategy,
@@ -33,11 +33,8 @@ export const RacePredictions: React.FC<RacePredictionsProps> = ({
   userPhysiology = {},
   className = ''
 }) => {
-  // Calculate current fitness metrics
-  const fitnessMetrics = useMemo(() => {
-    if (runs.length < 10) return null;
-    return calculateFitnessMetricsFromRuns(runs).value;
-  }, [runs]);
+  // Calculate current fitness metrics using shared hook
+  const { fitnessMetrics } = useFitnessMetrics(runs, 10);
 
   // Generate race predictions for all distances
   const racePredictions = useMemo(() => {
