@@ -35,7 +35,13 @@ export const InjuryRiskAnalysis: React.FC<InjuryRiskAnalysisProps> = ({
   // Injury risk assessment
   const injuryRiskAssessment = useMemo(() => {
     if (runs.length < 21) return null;
-    return assessInjuryRisk(runs);
+    
+    try {
+      return assessInjuryRisk(runs);
+    } catch (error) {
+      console.error('Injury risk calculation failed:', error);
+      return null;
+    }
   }, [runs]);
 
   // Prevention plan
@@ -89,6 +95,25 @@ export const InjuryRiskAnalysis: React.FC<InjuryRiskAnalysisProps> = ({
     );
   }
 
+  // If injury risk assessment failed, show error state
+  if (!injuryRiskAssessment) {
+    return (
+      <div className={`bg-white rounded-lg shadow-sm border p-6 ${className}`}>
+        <h2 className="text-xl font-semibold text-gray-900 mb-4">
+          Injury Risk Detection
+        </h2>
+        <div className="text-center py-8">
+          <div className="text-gray-500 mb-2">
+            Unable to calculate injury risk at this time
+          </div>
+          <div className="text-sm text-gray-400">
+            Please try again later or check your data quality
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`bg-white rounded-lg shadow-sm border ${className}`}>
       <div className="p-6">
@@ -108,10 +133,10 @@ export const InjuryRiskAnalysis: React.FC<InjuryRiskAnalysisProps> = ({
                   <h4 className="font-medium">Overall Risk</h4>
                 </div>
                 <div className="text-2xl font-bold mb-1 capitalize">
-                  {injuryRiskAssessment.riskLevel}
+                  {injuryRiskAssessment.riskLevel || 'Unknown'}
                 </div>
                 <div className="text-sm opacity-75">
-                  {Math.round(injuryRiskAssessment.overallRiskScore)}/100
+                  {Math.round(injuryRiskAssessment.overallRiskScore || 0)}/100
                 </div>
               </div>
 
@@ -134,7 +159,7 @@ export const InjuryRiskAnalysis: React.FC<InjuryRiskAnalysisProps> = ({
                   <h4 className="font-medium text-gray-900">Warning Level</h4>
                 </div>
                 <div className="text-2xl font-bold text-purple-600 mb-1 capitalize">
-                  {injuryRiskAssessment.warningLevel.replace('-', ' ')}
+                  {(injuryRiskAssessment.warningLevel || 'unknown').replace('-', ' ')}
                 </div>
                 <div className="text-sm text-purple-600">
                   Current status
@@ -145,24 +170,21 @@ export const InjuryRiskAnalysis: React.FC<InjuryRiskAnalysisProps> = ({
         )}
 
         {/* Risk Indicators */}
-        {injuryRiskAssessment && injuryRiskAssessment.indicators.length > 0 && (
+        {injuryRiskAssessment && injuryRiskAssessment.overreachingStatus?.indicators && Array.isArray(injuryRiskAssessment.overreachingStatus.indicators) && injuryRiskAssessment.overreachingStatus.indicators.length > 0 && (
           <div className="mb-8">
             <h3 className="text-lg font-medium text-gray-900 mb-4">Risk Indicators</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {injuryRiskAssessment.indicators.slice(0, 4).map((indicator, index) => (
+              {(injuryRiskAssessment.overreachingStatus.indicators || []).slice(0, 4).map((indicator, index) => (
                 <div key={index} className="bg-gray-50 rounded-lg p-4">
                   <div className="flex items-center justify-between mb-2">
-                    <h4 className="font-medium text-gray-900">{indicator.name}</h4>
+                    <h4 className="font-medium text-gray-900">{indicator.indicator}</h4>
                     <span className={`px-2 py-1 rounded text-xs font-medium ${
                       indicator.severity === 'high' ? 'bg-red-100 text-red-800' :
-                      indicator.severity === 'moderate' ? 'bg-yellow-100 text-yellow-800' :
+                      indicator.severity === 'medium' ? 'bg-yellow-100 text-yellow-800' :
                       'bg-green-100 text-green-800'
                     }`}>
                       {indicator.severity}
                     </span>
-                  </div>
-                  <div className="text-2xl font-bold text-gray-900 mb-1">
-                    {indicator.value.toFixed(1)}
                   </div>
                   <div className="text-sm text-gray-600">
                     {indicator.description}
@@ -181,23 +203,23 @@ export const InjuryRiskAnalysis: React.FC<InjuryRiskAnalysisProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
                 <div>
                   <div className="text-2xl font-bold text-blue-600 mb-1">
-                    {injuryRiskAssessment.trainingLoadPattern.weeklyDistances.slice(-1)[0]?.toFixed(0) || 0}km
+                    {runs.slice(0, 7).reduce((sum, run) => sum + run.distance, 0) / 1000}km
                   </div>
                   <div className="text-sm text-gray-600">This Week</div>
                 </div>
                 <div>
                   <div className="text-2xl font-bold text-green-600 mb-1">
-                    {injuryRiskAssessment.trainingLoadPattern.weeklyTRIMP.slice(-1)[0]?.toFixed(0) || 0}
+                    {Math.round(injuryRiskAssessment.overallRiskScore)}
                   </div>
-                  <div className="text-sm text-gray-600">Weekly TRIMP</div>
+                  <div className="text-sm text-gray-600">Risk Score</div>
                 </div>
                 <div>
                   <div className="text-2xl font-bold text-purple-600 mb-1">
-                    {injuryRiskAssessment.trainingLoadPattern.loadTrend === 'increasing' ? '↗' :
-                     injuryRiskAssessment.trainingLoadPattern.loadTrend === 'decreasing' ? '↘' : '→'}
+                    {injuryRiskAssessment.overreachingStatus.status === 'normal' ? '✓' :
+                     injuryRiskAssessment.overreachingStatus.status === 'functional' ? '⚠' : '⚠'}
                   </div>
                   <div className="text-sm text-gray-600 capitalize">
-                    {injuryRiskAssessment.trainingLoadPattern.loadTrend}
+                    {injuryRiskAssessment.overreachingStatus.status}
                   </div>
                 </div>
               </div>
@@ -206,7 +228,7 @@ export const InjuryRiskAnalysis: React.FC<InjuryRiskAnalysisProps> = ({
         )}
 
         {/* Prevention Plan */}
-        {preventionPlan && (
+        {preventionPlan && preventionPlan.immediateActions && preventionPlan.longTermStrategies && (
           <div className="mb-8">
             <h3 className="text-lg font-medium text-gray-900 mb-4">Injury Prevention Plan</h3>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -218,7 +240,7 @@ export const InjuryRiskAnalysis: React.FC<InjuryRiskAnalysisProps> = ({
                   Immediate Actions
                 </h4>
                 <ul className="space-y-2">
-                  {preventionPlan.immediateActions.map((action, index) => (
+                  {(preventionPlan.immediateActions || []).map((action, index) => (
                     <li key={index} className="flex items-start text-sm text-red-700">
                       <span className="text-red-500 mr-2 mt-0.5">•</span>
                       {action}
@@ -234,7 +256,7 @@ export const InjuryRiskAnalysis: React.FC<InjuryRiskAnalysisProps> = ({
                   Long-term Strategies
                 </h4>
                 <ul className="space-y-2">
-                  {preventionPlan.longTermStrategies.map((strategy, index) => (
+                  {(preventionPlan.longTermStrategies || []).map((strategy, index) => (
                     <li key={index} className="flex items-start text-sm text-blue-700">
                       <span className="text-blue-500 mr-2 mt-0.5">•</span>
                       {strategy}
