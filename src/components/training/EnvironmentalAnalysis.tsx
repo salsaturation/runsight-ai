@@ -66,7 +66,7 @@ export const EnvironmentalAnalysis: React.FC<EnvironmentalAnalysisProps> = ({
 
   // Environmental recommendations
   const environmentalRecommendations = useMemo(() => {
-    if (!environmentalProfile) return null;
+    if (!environmentalProfile) return [];
     // Mock current conditions for recommendations
     const currentConditions = {
       temperature: 20,
@@ -273,7 +273,7 @@ export const EnvironmentalAnalysis: React.FC<EnvironmentalAnalysisProps> = ({
                 </div>
               </div>
               
-              {environmentalRecommendations && environmentalRecommendations.length > 0 && (
+              {environmentalRecommendations && Array.isArray(environmentalRecommendations) && environmentalRecommendations.length > 0 && (
                 <div className="mt-4 pt-4 border-t border-gray-200">
                   <h5 className="font-medium text-gray-900 mb-2">Recommendations:</h5>
                   <ul className="space-y-1">
