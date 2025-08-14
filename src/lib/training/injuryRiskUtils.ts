@@ -219,7 +219,7 @@ const analyzeTrainingLoadPattern = (runs: EnrichedRun[]): TrainingLoadPattern =>
     // Calculate weekly TRIMP
     const weeklyTRIMPValue = weekRuns.reduce((sum, run) => {
       const trimpResult = calculateTRIMP(run, { restingHeartRate: 60, maxHeartRate: 190 });
-      return sum + (trimpResult.trimp || trimpResult.estimatedTRIMP || 0);
+      return sum + (trimpResult.value || 0);
     }, 0);
     weeklyTRIMP.unshift(weeklyTRIMPValue);
     
