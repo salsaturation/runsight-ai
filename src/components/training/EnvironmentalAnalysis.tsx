@@ -3,7 +3,8 @@ import { EnrichedRun } from '../../types';
 import { CloudRain, Thermometer, Wind, Droplets, Sun, Snowflake, AlertTriangle } from 'lucide-react';
 import { 
   calculateAdjustedPace, 
-  calculatePSI 
+  calculatePSI,
+  buildEnvironmentalProfile
 } from '../../lib/training/environmentalUtils';
 import {
   buildEnvironmentalProfile,
@@ -35,7 +36,30 @@ export const EnvironmentalAnalysis: React.FC<EnvironmentalAnalysisProps> = ({
   // Environmental profile
   const environmentalProfile = useMemo(() => {
     if (runsWithWeather.length < 10) return null;
-    return buildEnvironmentalProfile(runsWithWeather);
+    
+    // Use the buildEnvironmentalProfile function from utils
+    const profileData = buildEnvironmentalProfile(runsWithWeather);
+    const performanceByTemperature = profileData.performanceByTemperature;
+
+    return {
+      performanceByTemperature,
+      optimalConditions: {
+        temperatureRange: { min: 10, max: 15 },
+        humidityRange: { min: 30, max: 50 },
+        confidenceScore: profileData.optimalConditions.confidence
+      },
+      heatTolerance: {
+        level: profileData.heatTolerance.level,
+        optimalTemperature: profileData.heatTolerance.optimalTemp,
+        heatAdaptationScore: profileData.heatTolerance.adaptationScore
+      },
+      acclimatization: {
+        heatAcclimatization: {
+          trend: 'stable' as const,
+          currentLevel: profileData.heatTolerance.adaptationScore
+        }
+      }
+    };
   }, [runsWithWeather]);
 
   // Weather performance patterns
@@ -73,10 +97,16 @@ export const EnvironmentalAnalysis: React.FC<EnvironmentalAnalysisProps> = ({
     });
   }, [runsWithWeather, userPhysiology]);
 
-  const formatPace = (seconds: number | null): string => {
-    if (!seconds || isNaN(seconds) || seconds <= 0) {
+  const formatPace = (seconds: number | null | undefined): string => {
+    if (seconds === null || seconds === undefined || isNaN(seconds) || seconds <= 0) {
       return 'No data';
     }
+    
+    // Additional validation for realistic pace values
+    if (seconds < 120 || seconds > 1800) { // Less than 2 min/km or more than 30 min/km
+      return 'Invalid data';
+    }
+    
     const minutes = Math.floor(seconds / 60);
     const secs = Math.round(seconds % 60);
     return `${minutes}:${secs.toString().padStart(2, '0')}/km`;
@@ -149,7 +179,7 @@ export const EnvironmentalAnalysis: React.FC<EnvironmentalAnalysisProps> = ({
                       <h4 className="font-medium text-gray-900">{tempData.temperatureRange}</h4>
                     </div>
                     <div className={`text-2xl font-bold text-${color}-600 mb-1`}>
-                      {formatPace(tempData.averagePace)}
+                      {formatPace(tempData.avgOriginalPace)}
                     </div>
                     <div className="text-sm text-gray-600">
                       {tempData.runCount} runs
