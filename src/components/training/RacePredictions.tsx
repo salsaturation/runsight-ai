@@ -29,7 +29,7 @@ const RACE_DISTANCES = [
 ];
 
 export const RacePredictions: React.FC<RacePredictionsProps> = ({
-  runs,
+  runs = [],
   userPhysiology = {},
   className = ''
 }) => {

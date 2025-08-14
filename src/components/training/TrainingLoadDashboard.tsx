@@ -48,7 +48,7 @@ interface ProcessedRun extends EnrichedRun {
 }
 
 export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
-  runs,
+  runs = [],
   userPhysiology = {},
   className = ''
 }) => {
@@ -145,8 +145,8 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
     const context: RecommendationContext = {
       acwr: acwrResult,
       recentTrainingLoad: {
-        weeklyDistance: weeklyTRIMPData[weeklyTRIMPData.length - 1]?.totalDistance || 0,
-        weeklyTRIMP: weeklyTRIMPData[weeklyTRIMPData.length - 1]?.totalTRIMP || 0,
+        weeklyDistance: weeklyTRIMPData && weeklyTRIMPData.length > 0 ? weeklyTRIMPData[weeklyTRIMPData.length - 1]?.totalDistance || 0 : 0,
+        weeklyTRIMP: weeklyTRIMPData && weeklyTRIMPData.length > 0 ? weeklyTRIMPData[weeklyTRIMPData.length - 1]?.totalTRIMP || 0 : 0,
         intensityDistribution: { zone1: 70, zone2: 20, zone3: 7, zone4: 2, zone5: 1 }, // Simplified
         restDays: 1
       },
@@ -340,9 +340,9 @@ export const TrainingLoadDashboard: React.FC<TrainingLoadDashboardProps> = ({
             </div>
             <div className="mt-4 flex justify-between text-sm text-gray-600">
               <span>TRIMP Score</span>
-              <span>Trend: {weeklyTRIMPData.length >= 2 && 
-                weeklyTRIMPData[weeklyTRIMPData.length - 1].totalTRIMP > 
-                weeklyTRIMPData[weeklyTRIMPData.length - 2].totalTRIMP ? '↗' : '↘'}</span>
+              <span>Trend: {weeklyTRIMPData && weeklyTRIMPData.length >= 2 && 
+                weeklyTRIMPData[weeklyTRIMPData.length - 1]?.totalTRIMP > 
+                weeklyTRIMPData[weeklyTRIMPData.length - 2]?.totalTRIMP ? '↗' : '↘'}</span>
             </div>
           </div>
         </div>

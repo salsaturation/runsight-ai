@@ -24,7 +24,7 @@ interface EnvironmentalAnalysisProps {
 }
 
 export const EnvironmentalAnalysis: React.FC<EnvironmentalAnalysisProps> = ({
-  runs,
+  runs = [],
   userPhysiology = {},
   className = ''
 }) => {
